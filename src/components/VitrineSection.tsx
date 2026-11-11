@@ -356,9 +356,11 @@ export function VitrineSection({
         /* HOME MODE: 4 highlighted flagship models in clean static responsive grid */
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-6">
-            {filteredModels.map((model) => 
-              renderCard(model, `home-highlight-${model.id}`, false)
-            )}
+            {filteredModels.map((model, idx) => (
+              <div key={`home-highlight-${model.id}`} className={idx >= 2 ? 'hidden sm:block' : 'block'}>
+                {renderCard(model, `home-highlight-${model.id}`, false)}
+              </div>
+            ))}
           </div>
 
           {/* High-conversion CTA to see full catalog */}

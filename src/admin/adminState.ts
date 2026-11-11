@@ -113,10 +113,10 @@ export const DEFAULT_PLANS: EditablePricingPlan[] = [
 ];
 
 export const DEFAULT_HERO: EditableHeroContent = {
-  badgeText: 'Sites de Alta Performance que Vendem 24h por Dia',
-  headlinePrefix: 'Transforme sua presença digital com',
-  headlineHighlight: 'Sites de Alta Conversão',
-  subheadline: 'Desenvolvemos landing pages, catálogos e sites institucionais profissionais feitos sob medida para prestadores de serviços, comércios e empresas.',
+  badgeText: 'Presença Digital de Elite & Identidade Visual',
+  headlinePrefix: 'Seu negócio merece mais do que um site comum.',
+  headlineHighlight: 'Web Design Exclusivo que Transforma Visitantes em Clientes Fies',
+  subheadline: 'Criamos sites profissionais, landing pages e identidades visuais de alto impacto desenvolvidas sob medida para elevar o seu negócio no digital.',
   whatsappNumber: WHATSAPP_NUMBER
 };
 

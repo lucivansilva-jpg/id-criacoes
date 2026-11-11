@@ -74,7 +74,7 @@ export function HeroSection({
           </p>
 
           {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-xl mx-auto">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-xl mx-auto mb-12">
             {/* Primary Button */}
             <button 
               onClick={() => scrollToSection('vitrine')}
@@ -93,6 +93,37 @@ export function HeroSection({
               <span>Ver Planos & Preços</span>
             </button>
           </div>
+
+          {/* Real Project Spotlight Preview Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.3 }}
+            className="max-w-4xl mx-auto"
+          >
+            <div className={`p-3 rounded-3xl ${activeTheme.cardBg} border ${activeTheme.cardBorder} ${activeTheme.cardHoverShadow} backdrop-blur-xl relative overflow-hidden group`}>
+              <div className="absolute top-3 right-4 z-10">
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 ${activeTheme.accentPill} rounded-full text-xs font-bold shadow-xs`}>
+                  <Sparkles size={13} className="text-amber-400" />
+                  <span>Projeto Real: Lumina Solar</span>
+                </span>
+              </div>
+              <div className="relative aspect-[16/7] rounded-2xl overflow-hidden bg-zinc-900">
+                <img
+                  src="https://image.thum.io/get/width/1200/crop/800/https://lumina-solar-01.netlify.app"
+                  alt="Projeto Real Lumina Solar"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-6 text-left">
+                  <div>
+                    <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider block mb-1">Landing Page de Alta Conversão</span>
+                    <h3 className="text-lg sm:text-xl font-black text-white">Lumina Solar — Geração de Leads e Orçamentos no WhatsApp</h3>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
         </motion.div>
       </div>
     </section>
