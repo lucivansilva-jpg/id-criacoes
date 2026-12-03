@@ -80,21 +80,27 @@ export function HeroSection({
               onClick={() => scrollToSection('vitrine')}
               className={`group relative w-full sm:w-auto px-8 py-4 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl transition-all duration-300 active:scale-95 flex items-center justify-center gap-2.5 ${activeTheme.accentShadow} cursor-pointer text-sm sm:text-base`}
             >
-              <span>Ver Vitrine de Modelos</span>
+              <span>Ver modelos</span>
               <ArrowRight size={20} className="stroke-[2.5] group-hover:translate-x-1 transition-transform duration-300" />
             </button>
 
             {/* Secondary Button */}
-            <button 
-              onClick={() => scrollToSection('planos')}
+            <a
+              href={`https://wa.me/${siteConfig.hero.whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent('Olá! Vim pelo site da ID Criações e gostaria de pedir um orçamento.')}`}
+              target="_blank"
+              rel="noopener noreferrer"
               className={`group w-full sm:w-auto px-8 py-4 ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryBorder} border ${activeTheme.accentText} hover:border-current font-extrabold rounded-2xl transition-all duration-300 active:scale-95 flex items-center justify-center gap-2.5 shadow-sm cursor-pointer text-sm sm:text-base`}
             >
               <Sparkles size={18} className="text-current group-hover:rotate-12 transition-transform duration-300" />
-              <span>Ver Planos & Preços</span>
-            </button>
+              <span>Pedir orçamento no WhatsApp</span>
+            </a>
           </div>
 
-          {/* Real Project Spotlight Preview Card */}
+          <p className="mb-10 text-sm">
+            <a href="/cardapio-digital/" className={`font-bold underline underline-offset-4 ${activeTheme.accentText}`}>Conheça o cardápio digital para delivery</a>
+          </p>
+
+          {/* Featured portfolio example */}
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
@@ -105,20 +111,20 @@ export function HeroSection({
               <div className="absolute top-3 right-4 z-10">
                 <span className={`inline-flex items-center gap-1.5 px-3 py-1 ${activeTheme.accentPill} rounded-full text-xs font-bold shadow-xs`}>
                   <Sparkles size={13} className="text-amber-400" />
-                  <span>Projeto Real: Lumina Solar</span>
+                  <span>Em destaque: Lumina Solar</span>
                 </span>
               </div>
               <div className="relative aspect-[16/7] rounded-2xl overflow-hidden bg-zinc-900">
                 <img
                   src="https://image.thum.io/get/width/1200/crop/800/https://lumina-solar-01.netlify.app"
-                  alt="Projeto Real Lumina Solar"
+                  alt="Prévia do site Lumina Solar"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   loading="lazy"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-6 text-left">
                   <div>
-                    <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider block mb-1">Landing Page de Alta Conversão</span>
-                    <h3 className="text-lg sm:text-xl font-black text-white">Lumina Solar — Geração de Leads e Orçamentos no WhatsApp</h3>
+                    <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider block mb-1">Modelo de site para energia solar</span>
+                    <h3 className="text-lg sm:text-xl font-black text-white">Lumina Solar: orçamentos pelo WhatsApp</h3>
                   </div>
                 </div>
               </div>

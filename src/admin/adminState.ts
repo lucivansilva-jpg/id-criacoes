@@ -113,10 +113,10 @@ export const DEFAULT_PLANS: EditablePricingPlan[] = [
 ];
 
 export const DEFAULT_HERO: EditableHeroContent = {
-  badgeText: 'Presença Digital de Elite & Identidade Visual',
-  headlinePrefix: 'Seu negócio merece mais do que um site comum.',
-  headlineHighlight: 'Web Design Exclusivo que Transforma Visitantes em Clientes Fies',
-  subheadline: 'Criamos sites profissionais, landing pages e identidades visuais de alto impacto desenvolvidas sob medida para elevar o seu negócio no digital.',
+  badgeText: 'Criação de sites profissionais',
+  headlinePrefix: 'Sites e cardápios digitais',
+  headlineHighlight: 'para pequenos negócios',
+  subheadline: 'Mostre seus serviços, produtos ou cardápio em um site feito para celular. Seus clientes podem pedir orçamento ou fazer pedidos pelo WhatsApp.',
   whatsappNumber: WHATSAPP_NUMBER
 };
 
@@ -202,7 +202,9 @@ export function getStoredConfig(): SiteConfig {
       return {
         plans: currentPlans,
         models: currentModels,
-        hero: parsed.hero || DEFAULT_HERO,
+        hero: parsed.hero?.headlineHighlight === 'Web Design Exclusivo que Transforma Visitantes em Clientes Fies'
+          ? { ...DEFAULT_HERO, whatsappNumber: parsed.hero.whatsappNumber || WHATSAPP_NUMBER }
+          : parsed.hero || DEFAULT_HERO,
         leads: parsed.leads || INITIAL_LEADS,
         metrics: parsed.metrics || {
           whatsappClicks: 142,
