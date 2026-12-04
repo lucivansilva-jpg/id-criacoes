@@ -157,18 +157,18 @@ export function ServicesPage({
         </section>
 
         {/* =========================================================================
-            SEÇÃO DE PLANOS DE SOCIAL MEDIA & ARTES PARA REDES SOCIAIS (3 CARDS)
+            SEÇÃO DE PLANOS DE ARTES PARA REDES SOCIAIS (3 CARDS)
            ========================================================================= */}
         <section id="social-media" className="scroll-mt-28">
           <div className="text-center max-w-3xl mx-auto mb-12">
             <span className={`px-3.5 py-1 ${activeTheme.accentPill} rounded-full text-xs font-bold uppercase tracking-wider mb-3 inline-block`}>
-              SOCIAL MEDIA & GESTÃO DE CONTEÚDO
+              ARTES PARA REDES SOCIAIS
             </span>
             <h2 className={`text-2xl sm:text-4xl md:text-5xl font-black ${activeTheme.textPrimary} tracking-tight mb-3`}>
-              Planos de Social Media & Artes para Redes Sociais
+              Planos de artes para redes sociais
             </h2>
             <p className={`text-sm sm:text-base ${activeTheme.textSecondary}`}>
-              Publicações consistentes e profissionais para Feed e Stories que posicionam sua marca e atraem clientes qualificados todos os meses.
+              Criamos artes para feed, stories e carrosséis. Os planos não incluem publicação nem gerenciamento de perfis.
             </p>
           </div>
 
@@ -225,7 +225,7 @@ export function ServicesPage({
 
               <button
                 type="button"
-                onClick={() => handleContactWhatsApp('Olá! Gostaria de contratar o Plano Essencial de Social Media (R$ 400 / mês) da ID Criações.')}
+                onClick={() => handleContactWhatsApp('Olá! Gostaria de contratar o Plano Essencial de Artes para Redes Sociais (R$ 400 / mês) da ID Criações.')}
                 className={`w-full py-4 px-4 rounded-2xl font-black text-xs sm:text-sm ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98`}
               >
                 <MessageCircle size={16} />
@@ -298,7 +298,7 @@ export function ServicesPage({
 
               <button
                 type="button"
-                onClick={() => handleContactWhatsApp('Olá! Gostaria de escolher o Plano Intermediário de Social Media (R$ 800 / mês) da ID Criações.')}
+                onClick={() => handleContactWhatsApp('Olá! Gostaria de escolher o Plano Intermediário de Artes para Redes Sociais (R$ 800 / mês) da ID Criações.')}
                 className={`w-full py-4 px-4 rounded-2xl font-black text-xs sm:text-sm ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} ${activeTheme.accentShadow} transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 shadow-xl`}
               >
                 <MessageCircle size={16} />
@@ -363,7 +363,7 @@ export function ServicesPage({
 
               <button
                 type="button"
-                onClick={() => handleContactWhatsApp('Olá! Gostaria de contratar o Plano Avançado de Social Media (R$ 1.200 / mês) da ID Criações.')}
+                onClick={() => handleContactWhatsApp('Olá! Gostaria de contratar o Plano Avançado de Artes para Redes Sociais (R$ 1.200 / mês) da ID Criações.')}
                 className={`w-full py-4 px-4 rounded-2xl font-black text-xs sm:text-sm ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98`}
               >
                 <MessageCircle size={16} />
@@ -500,7 +500,7 @@ export function ServicesPage({
                 Precisa de um Pacote Sob Medida para o Seu Negócio?
               </h3>
               <p className={`text-xs sm:text-sm ${activeTheme.textSecondary} max-w-xl mx-auto`}>
-                Combine criação de site, logomarca e gestão mensal de redes sociais em uma condição especial pensada para a sua empresa.
+                Combine criação de site, logomarca e criação mensal de artes para redes sociais em uma condição especial pensada para a sua empresa.
               </p>
               <div className="pt-2">
                 <button
