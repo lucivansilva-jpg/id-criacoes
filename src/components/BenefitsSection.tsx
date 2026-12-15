@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Smartphone, Zap, ShieldCheck, Search, MessageSquare, Headphones, ChevronDown, Check, ArrowRight } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { COMMERCIAL_CONTACT_URL } from '../data';
+import { MAIA_CHAT_URL } from '../data';
 
 export function BenefitsSection({ activeTheme }: { activeTheme: ThemeConfig }) {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
@@ -135,12 +135,10 @@ export function BenefitsSection({ activeTheme }: { activeTheme: ThemeConfig }) {
           </div>
 
           <a
-            href={COMMERCIAL_CONTACT_URL}
-            target="_blank"
-            rel="noreferrer"
+            href={MAIA_CHAT_URL}
             className={`px-8 py-4 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl transition-all ${activeTheme.accentShadow} active:scale-95 flex items-center gap-2 shrink-0 text-sm sm:text-base`}
           >
-            <span>Falar com Especialista</span>
+            <span>Falar com a Maia</span>
             <ArrowRight size={18} />
           </a>
         </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from './firebase';
-import { WEBSITE_MODELS, commercialMailto } from './data';
+import { WEBSITE_MODELS, maiaQuoteUrl } from './data';
 import { WebsiteModel } from './types';
 import { ThemeMode, THEMES } from './theme';
 import { AdminAuthModal } from './admin/AdminAuthModal';
@@ -151,6 +151,14 @@ export function App() {
     }
   };
 
+  useEffect(() => {
+    if (currentView !== 'home') return;
+    const id = window.location.hash.slice(1);
+    if (!['hero', 'processo', 'beneficios', 'briefing', 'faq', 'vitrine', 'planos'].includes(id)) return;
+    const frame = window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
+    return () => window.cancelAnimationFrame(frame);
+  }, [currentView]);
+
   // Listen for browser popstate
   useEffect(() => {
     const handlePopState = () => {
@@ -180,13 +188,11 @@ export function App() {
 
   const handleOrderModel = (modelTitle: string) => {
     setSelectedPreviewModel(null);
-    const message = (`Olá! Gostaria de solicitar um orçamento para o modelo: *${modelTitle}* da ID Criações. Como podemos prosseguir?`);
-    window.location.assign(commercialMailto(message));
+    window.location.assign(maiaQuoteUrl(modelTitle));
   };
 
   const handleSelectPlan = (planName: string) => {
-    const message = (`Olá! Tenho interesse em contratar o plano: *${planName}* da ID Criações. Poderia me passar mais detalhes?`);
-    window.location.assign(commercialMailto(message));
+    window.location.assign(maiaQuoteUrl(planName));
   };
 
   const categories: string[] = ['Todos', ...(Array.from(new Set(models.map(m => String(m.category)))) as string[])];

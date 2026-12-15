@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Building2, Target, Heart, Award, ShieldCheck, Sparkles, MessageCircle, Clock } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { COMMERCIAL_CONTACT_URL } from '../data';
+import { MAIA_CHAT_URL } from '../data';
 
 export function InstitutionalModal({
   isOpen,
@@ -116,13 +116,11 @@ export function InstitutionalModal({
                 <p className="text-xs opacity-90 mt-0.5">Fale agora mesmo com nossa equipe e inicie seu projeto hoje.</p>
               </div>
               <a
-                href={COMMERCIAL_CONTACT_URL}
-                target="_blank"
-                rel="noreferrer"
+                href={MAIA_CHAT_URL}
                 className={`px-6 py-3 rounded-2xl ${activeTheme.isLight ? 'bg-slate-900 text-white hover:bg-slate-800' : 'bg-white text-zinc-950 hover:bg-zinc-100'} font-black text-xs transition-all hover:scale-105 flex items-center gap-2 shrink-0 shadow-md`}
               >
                 <MessageCircle size={15} />
-                <span>Conversar por e-mail</span>
+                <span>Conversar com a Maia</span>
               </a>
             </div>
           </div>

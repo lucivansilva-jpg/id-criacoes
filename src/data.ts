@@ -7,6 +7,12 @@ export function commercialMailto(message: string, subject = 'Orçamento | ID Cri
     + '&body=' + encodeURIComponent(message.split(String.fromCharCode(10)).join(String.fromCharCode(13, 10)));
 }
 
+export const MAIA_CHAT_URL = '/?atendimento=maia#briefing';
+export function maiaQuoteUrl(topic = '') {
+  if (!topic.trim()) return MAIA_CHAT_URL;
+  return '/?atendimento=maia&servico=' + encodeURIComponent(topic.trim().slice(0, 100)) + '#briefing';
+}
+
 export const WEBSITE_MODELS: WebsiteModel[] = [
   {
     id: '2',

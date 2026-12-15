@@ -132,17 +132,18 @@ export function BriefingSection({
   }>>;
   activeTheme: ThemeConfig;
 }) {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState<'ai' | 'form'>('ai');
-
-  const openAiBriefing = () => {
-    setModalMode('ai');
-    setIsModalOpen(true);
-  };
-
-  const openFormBriefing = () => {
-    setModalMode('form');
-    setIsModalOpen(true);
+  const params = new URLSearchParams(window.location.search);
+  const topic = (params.get('servico') || '').trim().slice(0, 100);
+  const [isModalOpen, setIsModalOpen] = useState(() => params.get('atendimento') === 'maia');
+  const openAiBriefing = () => setIsModalOpen(true);
+  const closeBriefing = () => {
+    setIsModalOpen(false);
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('atendimento') === 'maia') {
+      url.searchParams.delete('atendimento');
+      url.searchParams.delete('servico');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    }
   };
 
   return (
@@ -159,15 +160,15 @@ export function BriefingSection({
             <div className="flex-1 text-center lg:text-left space-y-4">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-bold uppercase tracking-wider">
                 <Sparkles size={14} className="text-cyan-400" />
-                <span>Consultoria Inteligente com IA</span>
+                <span>Atendimento da ID Criações</span>
               </div>
 
               <h2 className={`text-2xl sm:text-4xl font-black ${activeTheme.textPrimary} tracking-tight leading-tight`}>
-                Planeje o Site Ideal Para Sua Empresa em Poucos Minutos
+                Tire dúvidas e planeje seu projeto com a Maia
               </h2>
 
               <p className={`text-sm sm:text-base ${activeTheme.textSecondary} max-w-xl leading-relaxed`}>
-                Não sabe qual modelo ou estrutura escolher? Converse com a <strong>Maia</strong>, nossa Consultora de Estratégia Web. Em menos de 2 minutos ela analisa seu nicho e recomenda o projeto sob medida para converter visitantes em clientes.
+                Não sabe qual modelo ou estrutura escolher? Converse com a <strong>Maia</strong>, nossa Consultora de Estratégia Web. Ela explica os serviços da ID Criações e orienta o próximo passo.
               </p>
 
               {/* 3 Value Pillars */}
@@ -182,7 +183,7 @@ export function BriefingSection({
                 </div>
                 <div className={`p-3 rounded-2xl ${activeTheme.cardBgSubtle} border ${activeTheme.cardBorder} flex items-center gap-2.5`}>
                   <MessageCircle size={18} className="text-emerald-400" />
-                  <span className={`text-xs font-semibold ${activeTheme.textPrimary}`}>Envio por e-mail</span>
+                  <span className={`text-xs font-semibold ${activeTheme.textPrimary}`}>Orçamento sem cobrança</span>
                 </div>
               </div>
             </div>
@@ -200,7 +201,7 @@ export function BriefingSection({
                     <span>Maia</span>
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">Online</span>
                   </div>
-                  <span className={`text-xs ${activeTheme.textMuted}`}>Consultora de IA</span>
+                  <span className={`text-xs ${activeTheme.textMuted}`}>Assistente da ID Criações</span>
                 </div>
               </div>
 
@@ -211,18 +212,9 @@ export function BriefingSection({
                 className={`w-full py-4 px-6 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2.5 text-sm sm:text-base cursor-pointer hover:shadow-cyan-500/25`}
               >
                 <Sparkles size={18} />
-                <span>Falar com a Maia / Iniciar Briefing com IA</span>
+                <span>Falar com a Maia</span>
               </button>
 
-              {/* Secondary Direct Form Button */}
-              <button
-                type="button"
-                onClick={openFormBriefing}
-                className={`w-full py-3 px-4 ${activeTheme.cardBgSubtle} hover:${activeTheme.cardBorder} ${activeTheme.textSecondary} hover:${activeTheme.textPrimary} border ${activeTheme.cardBorder} font-bold rounded-2xl text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer`}
-              >
-                <FileText size={15} />
-                <span>Ou preencha o formulário rápido</span>
-              </button>
             </div>
           </div>
         </div>
@@ -231,11 +223,11 @@ export function BriefingSection({
       {/* Floating Modal for Maia Chat and Quick Form */}
       <MaiaChatModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={closeBriefing}
         activeTheme={activeTheme}
         formData={formData}
         setFormData={setFormData}
-        initialMode={modalMode}
+        topic={topic}
       />
     </section>
   );

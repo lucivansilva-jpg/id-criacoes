@@ -167,9 +167,8 @@ export function Navbar({
             />
 
             <a 
-              href="/orcamento/"
-              target="_blank"
-              rel="noreferrer"
+              href="/?atendimento=maia#briefing"
+              
               className={`inline-flex items-center gap-2 px-4 xl:px-5 py-2.5 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} text-xs xl:text-sm font-black rounded-full transition-all active:scale-95 ${activeTheme.accentShadow} whitespace-nowrap cursor-pointer`}
             >
               <MessageCircle size={17} className="stroke-[2.5]" />
@@ -290,9 +289,8 @@ export function Navbar({
 
               <div className="pt-3 border-t border-zinc-200/20 dark:border-zinc-800/50 flex flex-col gap-2.5">
                 <a 
-                  href="/orcamento/"
-                  target="_blank"
-                  rel="noreferrer"
+                  href="/?atendimento=maia#briefing"
+              
                   className={`w-full py-3.5 ${activeTheme.accentBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg`}
                 >
                   <MessageCircle size={18} />

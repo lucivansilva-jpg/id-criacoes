@@ -16,7 +16,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { commercialMailto } from '../data';
+import { maiaQuoteUrl } from '../data';
 import { PricingSection } from './PricingSection';
 import { EditablePricingPlan } from '../admin/adminTypes';
 
@@ -39,8 +39,8 @@ export function ServicesPage({
   onEditPlans,
   onNavigateHome
 }: ServicesPageProps) {
-  const handleContactEmail = (message: string) => {
-    window.location.assign(commercialMailto(message));
+  const handleContactMaia = (message: string) => {
+    window.location.assign(maiaQuoteUrl(message));
   };
 
   return (
@@ -144,7 +144,7 @@ export function ServicesPage({
 
                 <button
                   type="button"
-                  onClick={() => window.location.assign("/orcamento/")}
+                  onClick={() => window.location.assign(maiaQuoteUrl("Logomarca e identidade visual"))}
                   className={`w-full py-4 px-6 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2.5 text-sm sm:text-base cursor-pointer hover:shadow-cyan-500/25`}
                 >
                   <MessageCircle size={18} />
@@ -224,7 +224,7 @@ export function ServicesPage({
 
               <button
                 type="button"
-                onClick={() => handleContactEmail('Olá! Gostaria de contratar o Plano Essencial de Artes para Redes Sociais (R$ 400 / mês) da ID Criações.')}
+                onClick={() => handleContactMaia('Artes para redes sociais — Essencial')}
                 className={`w-full py-4 px-4 rounded-2xl font-black text-xs sm:text-sm ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98`}
               >
                 <MessageCircle size={16} />
@@ -297,7 +297,7 @@ export function ServicesPage({
 
               <button
                 type="button"
-                onClick={() => handleContactEmail('Olá! Gostaria de escolher o Plano Intermediário de Artes para Redes Sociais (R$ 800 / mês) da ID Criações.')}
+                onClick={() => handleContactMaia('Artes para redes sociais — Intermediário')}
                 className={`w-full py-4 px-4 rounded-2xl font-black text-xs sm:text-sm ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} ${activeTheme.accentShadow} transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 shadow-xl`}
               >
                 <MessageCircle size={16} />
@@ -362,7 +362,7 @@ export function ServicesPage({
 
               <button
                 type="button"
-                onClick={() => handleContactEmail('Olá! Gostaria de contratar o Plano Avançado de Artes para Redes Sociais (R$ 1.200 / mês) da ID Criações.')}
+                onClick={() => handleContactMaia('Artes para redes sociais — Avançado')}
                 className={`w-full py-4 px-4 rounded-2xl font-black text-xs sm:text-sm ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98`}
               >
                 <MessageCircle size={16} />
@@ -430,7 +430,7 @@ export function ServicesPage({
               </div>
               <button
                 type="button"
-                onClick={() => handleContactEmail('Olá! Gostaria de otimizar o Google Meu Negócio da minha empresa com a ID Criações.')}
+                onClick={() => handleContactMaia('Perfil da Empresa no Google')}
                 className={`w-full py-3 rounded-xl font-bold text-xs ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
               >
                 <MessageCircle size={14} />
@@ -453,7 +453,7 @@ export function ServicesPage({
               </div>
               <button
                 type="button"
-                onClick={() => handleContactEmail('Olá! Gostaria de saber mais sobre os Convites Interativos para WhatsApp da ID Criações.')}
+                onClick={() => handleContactMaia('Convite digital')}
                 className={`w-full py-3 rounded-xl font-bold text-xs ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
               >
                 <MessageCircle size={14} />
@@ -476,7 +476,7 @@ export function ServicesPage({
               </div>
               <button
                 type="button"
-                onClick={() => handleContactEmail('Olá! Gostaria de contratar Hospedagem e E-mails Profissionais para a minha empresa.')}
+                onClick={() => handleContactMaia('Hospedagem e e-mail profissional')}
                 className={`w-full py-3 rounded-xl font-bold text-xs ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
               >
                 <MessageCircle size={14} />
@@ -504,7 +504,7 @@ export function ServicesPage({
               <div className="pt-2">
                 <button
                   type="button"
-                  onClick={() => window.location.assign("/orcamento/")}
+                  onClick={() => window.location.assign(maiaQuoteUrl())}
                   className={`inline-flex items-center gap-2.5 px-8 py-4 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl shadow-xl transition-all cursor-pointer active:scale-95`}
                 >
                   <MessageCircle size={18} />

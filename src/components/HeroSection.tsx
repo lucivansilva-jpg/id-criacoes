@@ -86,9 +86,8 @@ export function HeroSection({
 
             {/* Secondary Button */}
             <a
-              href="/orcamento/"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/?atendimento=maia#briefing"
+              
               className={`group w-full sm:w-auto px-8 py-4 ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryBorder} border ${activeTheme.accentText} hover:border-current font-extrabold rounded-2xl transition-all duration-300 active:scale-95 flex items-center justify-center gap-2.5 shadow-sm cursor-pointer text-sm sm:text-base`}
             >
               <Sparkles size={18} className="text-current group-hover:rotate-12 transition-transform duration-300" />

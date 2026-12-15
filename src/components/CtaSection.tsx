@@ -1,6 +1,6 @@
 import { MessageCircle, Sparkles, ArrowRight } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { COMMERCIAL_CONTACT_URL } from '../data';
+import { MAIA_CHAT_URL } from '../data';
 
 export function CtaSection({ activeTheme }: { activeTheme: ThemeConfig }) {
   return (
@@ -27,13 +27,11 @@ export function CtaSection({ activeTheme }: { activeTheme: ThemeConfig }) {
 
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
               <a
-                href={COMMERCIAL_CONTACT_URL}
-                target="_blank"
-                rel="noreferrer"
+                href={MAIA_CHAT_URL}
                 className={`w-full sm:w-auto px-8 py-4 ${activeTheme.isLight ? 'bg-slate-950 text-white hover:bg-slate-900' : 'bg-white text-zinc-950 hover:bg-zinc-100'} font-black rounded-2xl transition-all shadow-xl active:scale-95 flex items-center justify-center gap-2.5 text-sm sm:text-base cursor-pointer`}
               >
                 <MessageCircle size={20} className="stroke-[2.5]" />
-                <span>Solicitar proposta por e-mail</span>
+                <span>Solicitar proposta com a Maia</span>
               </a>
             </div>
           </div>

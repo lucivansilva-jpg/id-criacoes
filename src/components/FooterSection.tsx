@@ -1,6 +1,6 @@
-import { Globe, Lock, MessageCircle, Mail, Phone, MapPin, Heart } from 'lucide-react';
+import { Globe, Lock, MessageCircle, Mail } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { COMMERCIAL_CONTACT_URL } from '../data';
+import { COMMERCIAL_CONTACT_URL, COMMERCIAL_EMAIL } from '../data';
 import { AdminUser } from '../admin/adminTypes';
 
 export function FooterSection({
@@ -8,9 +8,7 @@ export function FooterSection({
   adminUser,
   onOpenAdminModal,
   onOpenDashboard,
-  scrollToSection,
-  onOpenInstitutionalModal,
-  onNavigate
+  onOpenInstitutionalModal
 }: {
   activeTheme: ThemeConfig;
   adminUser: AdminUser | null;
@@ -20,47 +18,23 @@ export function FooterSection({
   onOpenInstitutionalModal?: () => void;
   onNavigate?: (view: 'home' | 'servicos' | 'modelos') => void;
 }) {
-  const handleGoToServices = () => {
-    if (onNavigate) {
-      onNavigate('servicos');
-    } else {
-      window.location.href = '/servicos.html';
-    }
-  };
-
-  const handleGoToModels = () => {
-    if (onNavigate) {
-      onNavigate('modelos');
-    } else {
-      window.location.href = '/modelos.html';
-    }
-  };
-
-  const handleGoHome = () => {
-    if (onNavigate) {
-      onNavigate('home');
-      setTimeout(() => scrollToSection('hero'), 100);
-    } else {
-      scrollToSection('hero');
-    }
-  };
-
+  const quoteUrl = '/?atendimento=maia#briefing';
   return (
     <footer id="contato" className={`scroll-mt-28 ${activeTheme.footerBg} ${activeTheme.footerText} border-t ${activeTheme.footerBorder} transition-colors`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
           {/* Col 1: Brand */}
           <div className="space-y-4">
-            <div className="flex items-center gap-2.5 cursor-pointer" onClick={handleGoHome}>
+            <a className="inline-flex items-center gap-2.5" href="/#hero">
               <div className={`w-9 h-9 ${activeTheme.accentBg} rounded-xl flex items-center justify-center ${activeTheme.accentShadow}`}>
                 <Globe className={activeTheme.isLight ? 'text-white' : 'text-zinc-950'} size={20} />
               </div>
               <span className="text-xl font-black tracking-tight text-white">
                 ID Criações
               </span>
-            </div>
+            </a>
             <p className={`text-xs sm:text-sm ${activeTheme.footerMuted} leading-relaxed`}>
-              Desenvolvimento de sites profissionais, landing pages de alta conversão e catálogos digitais com entrega expressa e manutenção contínua.
+              Criação de sites, identidades visuais, convites e outras soluções digitais.
             </p>
           </div>
 
@@ -73,13 +47,12 @@ export function FooterSection({
               {onOpenInstitutionalModal && (
                 <li><button onClick={onOpenInstitutionalModal} className={`hover:${activeTheme.accentText} transition-colors cursor-pointer`}>Quem Somos</button></li>
               )}
-              <li><button onClick={handleGoToModels} className={`hover:${activeTheme.accentText} transition-colors cursor-pointer`}>Modelos Prontos</button></li>
-              <li><button onClick={() => scrollToSection('processo')} className={`hover:${activeTheme.accentText} transition-colors cursor-pointer`}>Como Funciona</button></li>
-              <li><button onClick={() => scrollToSection('beneficios')} className={`hover:${activeTheme.accentText} transition-colors cursor-pointer`}>Diferenciais</button></li>
-              <li><button onClick={handleGoToServices} className={`hover:${activeTheme.accentText} transition-colors font-semibold text-cyan-400 cursor-pointer`}>Serviços & Planos</button></li>
-              <li><button onClick={() => scrollToSection('briefing')} className={`hover:${activeTheme.accentText} transition-colors cursor-pointer`}>Iniciar Projeto</button></li>
-              <li><button onClick={() => scrollToSection('depoimentos')} className={`hover:${activeTheme.accentText} transition-colors cursor-pointer`}>Depoimentos</button></li>
-              <li><button onClick={() => scrollToSection('faq')} className={`hover:${activeTheme.accentText} transition-colors cursor-pointer`}>Dúvidas Frequentes</button></li>
+              <li><a href="/modelos" className="hover:underline">Modelos Prontos</a></li>
+              <li><a href="/#processo" className="hover:underline">Como Funciona</a></li>
+              <li><a href="/#beneficios" className="hover:underline">Diferenciais</a></li>
+              <li><a href="/servicos" className="hover:underline font-semibold text-cyan-400">Serviços &amp; Planos</a></li>
+              <li><a href={quoteUrl} className="hover:underline">Iniciar Projeto</a></li>
+              <li><a href={quoteUrl} className="hover:underline">Tirar dúvidas com a Maia</a></li>
             </ul>
           </div>
 
@@ -89,22 +62,15 @@ export function FooterSection({
               Canais de Atendimento
             </h4>
             <ul className={`space-y-3 text-xs sm:text-sm ${activeTheme.footerMuted}`}>
-              <li className="flex items-center gap-2.5">
-                <Phone size={15} className={activeTheme.accentText} />
-                <span>+55 (85) 99672-2994</span>
+              <li className="flex flex-wrap items-center gap-2.5">
+                <Mail size={15} className={activeTheme.accentText} aria-hidden="true" />
+                <a href={COMMERCIAL_CONTACT_URL} className="hover:underline break-all">{COMMERCIAL_EMAIL}</a>
               </li>
-              <li className="flex items-center gap-2.5">
-                <Mail size={15} className={activeTheme.accentText} />
-                <span>contato@idcriações.com</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <MapPin size={15} className={activeTheme.accentText} />
-                <span>Fortaleza - CE | Atendimento Nacional</span>
-              </li>
+              <li>Atendimento online</li>
             </ul>
           </div>
 
-          {/* Col 4: Administrative & Direct WhatsApp */}
+          {/* Col 4: Administrative & Quote */}
           <div className="space-y-4">
             <h4 className="text-sm font-bold text-white uppercase tracking-wider">
               Área Restrita
@@ -135,13 +101,11 @@ export function FooterSection({
 
             <div className="pt-2">
               <a
-                href={COMMERCIAL_CONTACT_URL}
-                target="_blank"
-                rel="noreferrer"
+                href={quoteUrl}
                 className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-bold text-xs ${activeTheme.accentShadow} transition-all`}
               >
                 <MessageCircle size={15} />
-                <span>idcriacoes7@gmail.com</span>
+                <span>Pedir orçamento</span>
               </a>
             </div>
           </div>
