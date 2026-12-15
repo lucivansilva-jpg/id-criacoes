@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Globe, MessageCircle, Menu, X, Palette, Building2 } from 'lucide-react';
-import { COMMERCIAL_CONTACT_URL } from '../data';
 import { ThemeMode, THEMES, ThemeConfig } from '../theme';
 import { AdminUser } from '../admin/adminTypes';
 import { ThemeSelectorDropdown } from './ThemeSelector';
@@ -168,7 +167,7 @@ export function Navbar({
             />
 
             <a 
-              href={COMMERCIAL_CONTACT_URL}
+              href="/orcamento/"
               target="_blank"
               rel="noreferrer"
               className={`inline-flex items-center gap-2 px-4 xl:px-5 py-2.5 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} text-xs xl:text-sm font-black rounded-full transition-all active:scale-95 ${activeTheme.accentShadow} whitespace-nowrap cursor-pointer`}
@@ -291,13 +290,13 @@ export function Navbar({
 
               <div className="pt-3 border-t border-zinc-200/20 dark:border-zinc-800/50 flex flex-col gap-2.5">
                 <a 
-                  href={COMMERCIAL_CONTACT_URL}
+                  href="/orcamento/"
                   target="_blank"
                   rel="noreferrer"
                   className={`w-full py-3.5 ${activeTheme.accentBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg`}
                 >
                   <MessageCircle size={18} />
-                  <span>Orçamento por e-mail</span>
+                  <span>Pedir orçamento</span>
                 </a>
               </div>
             </div>

@@ -144,11 +144,11 @@ export function ServicesPage({
 
                 <button
                   type="button"
-                  onClick={() => handleContactEmail('Olá! Gostaria de consultar o valor e detalhes para a Criação de Logomarca & Identidade Visual pela ID Criações.')}
+                  onClick={() => window.location.assign("/orcamento/")}
                   className={`w-full py-4 px-6 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2.5 text-sm sm:text-base cursor-pointer hover:shadow-cyan-500/25`}
                 >
                   <MessageCircle size={18} />
-                  <span>Consultar valor por e-mail</span>
+                  <span>Consultar valor online</span>
                 </button>
               </div>
             </div>
@@ -504,11 +504,11 @@ export function ServicesPage({
               <div className="pt-2">
                 <button
                   type="button"
-                  onClick={() => handleContactEmail('Olá! Gostaria de solicitar uma proposta combinada sob medida para a minha empresa com a ID Criações.')}
+                  onClick={() => window.location.assign("/orcamento/")}
                   className={`inline-flex items-center gap-2.5 px-8 py-4 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl shadow-xl transition-all cursor-pointer active:scale-95`}
                 >
                   <MessageCircle size={18} />
-                  <span>Pedir proposta por e-mail</span>
+                  <span>Pedir proposta online</span>
                 </button>
               </div>
             </div>

@@ -1,4 +1,3 @@
-import { commercialMailto } from '../data';
 import { motion } from 'motion/react';
 import { Zap, ArrowRight, Sparkles, Edit } from 'lucide-react';
 import { ThemeConfig } from '../theme';
@@ -87,13 +86,13 @@ export function HeroSection({
 
             {/* Secondary Button */}
             <a
-              href={commercialMailto('Olá! Vim pelo site da ID Criações e gostaria de pedir um orçamento.')}
+              href="/orcamento/"
               target="_blank"
               rel="noopener noreferrer"
               className={`group w-full sm:w-auto px-8 py-4 ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryBorder} border ${activeTheme.accentText} hover:border-current font-extrabold rounded-2xl transition-all duration-300 active:scale-95 flex items-center justify-center gap-2.5 shadow-sm cursor-pointer text-sm sm:text-base`}
             >
               <Sparkles size={18} className="text-current group-hover:rotate-12 transition-transform duration-300" />
-              <span>Pedir orçamento por e-mail</span>
+              <span>Pedir orçamento</span>
             </a>
           </div>
 
