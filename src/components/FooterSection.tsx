@@ -1,6 +1,6 @@
 import { Globe, Lock, MessageCircle, Mail, Phone, MapPin, Heart } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { WHATSAPP_BASE_URL } from '../data';
+import { COMMERCIAL_CONTACT_URL } from '../data';
 import { AdminUser } from '../admin/adminTypes';
 
 export function FooterSection({
@@ -135,13 +135,13 @@ export function FooterSection({
 
             <div className="pt-2">
               <a
-                href={WHATSAPP_BASE_URL}
+                href={COMMERCIAL_CONTACT_URL}
                 target="_blank"
                 rel="noreferrer"
                 className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-bold text-xs ${activeTheme.accentShadow} transition-all`}
               >
                 <MessageCircle size={15} />
-                <span>Conversar no WhatsApp</span>
+                <span>idcriacoes7@gmail.com</span>
               </a>
             </div>
           </div>

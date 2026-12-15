@@ -16,7 +16,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { WHATSAPP_BASE_URL } from '../data';
+import { commercialMailto } from '../data';
 import { PricingSection } from './PricingSection';
 import { EditablePricingPlan } from '../admin/adminTypes';
 
@@ -39,9 +39,8 @@ export function ServicesPage({
   onEditPlans,
   onNavigateHome
 }: ServicesPageProps) {
-  const handleContactWhatsApp = (message: string) => {
-    const url = `${WHATSAPP_BASE_URL}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank');
+  const handleContactEmail = (message: string) => {
+    window.location.assign(commercialMailto(message));
   };
 
   return (
@@ -145,11 +144,11 @@ export function ServicesPage({
 
                 <button
                   type="button"
-                  onClick={() => handleContactWhatsApp('Olá! Gostaria de consultar o valor e detalhes para a Criação de Logomarca & Identidade Visual pela ID Criações.')}
+                  onClick={() => handleContactEmail('Olá! Gostaria de consultar o valor e detalhes para a Criação de Logomarca & Identidade Visual pela ID Criações.')}
                   className={`w-full py-4 px-6 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2.5 text-sm sm:text-base cursor-pointer hover:shadow-cyan-500/25`}
                 >
                   <MessageCircle size={18} />
-                  <span>Consultar Valor no WhatsApp</span>
+                  <span>Consultar valor por e-mail</span>
                 </button>
               </div>
             </div>
@@ -225,7 +224,7 @@ export function ServicesPage({
 
               <button
                 type="button"
-                onClick={() => handleContactWhatsApp('Olá! Gostaria de contratar o Plano Essencial de Artes para Redes Sociais (R$ 400 / mês) da ID Criações.')}
+                onClick={() => handleContactEmail('Olá! Gostaria de contratar o Plano Essencial de Artes para Redes Sociais (R$ 400 / mês) da ID Criações.')}
                 className={`w-full py-4 px-4 rounded-2xl font-black text-xs sm:text-sm ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98`}
               >
                 <MessageCircle size={16} />
@@ -298,7 +297,7 @@ export function ServicesPage({
 
               <button
                 type="button"
-                onClick={() => handleContactWhatsApp('Olá! Gostaria de escolher o Plano Intermediário de Artes para Redes Sociais (R$ 800 / mês) da ID Criações.')}
+                onClick={() => handleContactEmail('Olá! Gostaria de escolher o Plano Intermediário de Artes para Redes Sociais (R$ 800 / mês) da ID Criações.')}
                 className={`w-full py-4 px-4 rounded-2xl font-black text-xs sm:text-sm ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} ${activeTheme.accentShadow} transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 shadow-xl`}
               >
                 <MessageCircle size={16} />
@@ -355,7 +354,7 @@ export function ServicesPage({
                   <div className="flex items-start gap-2.5 text-xs sm:text-sm">
                     <CheckCircle2 size={16} className={`${activeTheme.accentText} shrink-0 mt-0.5`} />
                     <span className={activeTheme.textSecondary}>
-                      Atendimento e prioridade de entrega via WhatsApp.
+                      Atendimento e prioridade de entrega por e-mail.
                     </span>
                   </div>
                 </div>
@@ -363,7 +362,7 @@ export function ServicesPage({
 
               <button
                 type="button"
-                onClick={() => handleContactWhatsApp('Olá! Gostaria de contratar o Plano Avançado de Artes para Redes Sociais (R$ 1.200 / mês) da ID Criações.')}
+                onClick={() => handleContactEmail('Olá! Gostaria de contratar o Plano Avançado de Artes para Redes Sociais (R$ 1.200 / mês) da ID Criações.')}
                 className={`w-full py-4 px-4 rounded-2xl font-black text-xs sm:text-sm ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98`}
               >
                 <MessageCircle size={16} />
@@ -431,7 +430,7 @@ export function ServicesPage({
               </div>
               <button
                 type="button"
-                onClick={() => handleContactWhatsApp('Olá! Gostaria de otimizar o Google Meu Negócio da minha empresa com a ID Criações.')}
+                onClick={() => handleContactEmail('Olá! Gostaria de otimizar o Google Meu Negócio da minha empresa com a ID Criações.')}
                 className={`w-full py-3 rounded-xl font-bold text-xs ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
               >
                 <MessageCircle size={14} />
@@ -454,7 +453,7 @@ export function ServicesPage({
               </div>
               <button
                 type="button"
-                onClick={() => handleContactWhatsApp('Olá! Gostaria de saber mais sobre os Convites Interativos para WhatsApp da ID Criações.')}
+                onClick={() => handleContactEmail('Olá! Gostaria de saber mais sobre os Convites Interativos para WhatsApp da ID Criações.')}
                 className={`w-full py-3 rounded-xl font-bold text-xs ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
               >
                 <MessageCircle size={14} />
@@ -477,7 +476,7 @@ export function ServicesPage({
               </div>
               <button
                 type="button"
-                onClick={() => handleContactWhatsApp('Olá! Gostaria de contratar Hospedagem e E-mails Profissionais para a minha empresa.')}
+                onClick={() => handleContactEmail('Olá! Gostaria de contratar Hospedagem e E-mails Profissionais para a minha empresa.')}
                 className={`w-full py-3 rounded-xl font-bold text-xs ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
               >
                 <MessageCircle size={14} />
@@ -505,11 +504,11 @@ export function ServicesPage({
               <div className="pt-2">
                 <button
                   type="button"
-                  onClick={() => handleContactWhatsApp('Olá! Gostaria de solicitar uma proposta combinada sob medida para a minha empresa com a ID Criações.')}
+                  onClick={() => handleContactEmail('Olá! Gostaria de solicitar uma proposta combinada sob medida para a minha empresa com a ID Criações.')}
                   className={`inline-flex items-center gap-2.5 px-8 py-4 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl shadow-xl transition-all cursor-pointer active:scale-95`}
                 >
                   <MessageCircle size={18} />
-                  <span>Falar com um Especialista no WhatsApp</span>
+                  <span>Pedir proposta por e-mail</span>
                 </button>
               </div>
             </div>

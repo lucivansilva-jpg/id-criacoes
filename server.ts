@@ -1,7 +1,6 @@
 import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
-import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -12,101 +11,8 @@ async function startServer() {
 
   app.use(express.json());
 
-  // API endpoint for Gemini AI Chat with Maia System Instructions
-  app.post("/api/gemini/chat", async (req, res) => {
-    try {
-      const { messages, userMessage, customApiKey } = req.body;
-      const apiKey = customApiKey || process.env.GEMINI_API_KEY;
-
-      if (!apiKey) {
-        return res.status(400).json({
-          error: "API Key do Gemini não encontrada",
-          fallback: true
-        });
-      }
-
-      const ai = new GoogleGenAI({
-        apiKey: apiKey,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build',
-          }
-        }
-      });
-
-      const systemInstruction = `Você é a "Maia • IA Consultora de Vendas", especialista em conversão digital e UX da ID Criações (agência de desenvolvimento de sites modernos, landing pages de alta conversão, catálogos interativos e sites institucionais).
-
-Seu papel é conduzir uma conversa acolhedora, profissional e consultiva com o cliente para estruturar o pré-projeto do site dele, seja qual for o nicho.
-
-DIRETRIZES DA CONVERSA:
-1. ETAPA 1 - NOME DA EMPRESA OU MARCA:
-   - Identifique o nome do negócio.
-   - IMPORTANTE: Se o usuário enviar apenas saudações simples ("olá", "oi", "bom dia", "boa tarde", etc.), responda com entusiasmo e peça gentilmente o Nome da Empresa ou Marca para começar.
-
-2. ETAPA 2 - RAMO / NICHO DE ATUAÇÃO:
-   - Acolha e valorize qualquer segmento (artesanato, pet shop, sindicato, clínica, advocacia, contabilidade, estética, confeitaria, oficinas, etc.).
-   - Forneça um insight consultivo de ouro na hora (ex: como botões de agendamento, catálogo WhatsApp ou provas sociais aumentam a autoridade e as vendas daquele nicho).
-   - Sugira uma estrutura ideal de seções recomendadas.
-
-3. ETAPA 3 - LOGOMARCA:
-   - Pergunte de forma natural se o cliente já possui logomarca pronta em alta resolução ou se precisa da criação de uma nova marca pela ID Criações.
-
-4. ETAPA 4 - PREFERÊNCIA DE CORES:
-   - Pergunte sobre preferências de cores ou se deseja seguir a paleta recomendada para o segmento dele.
-
-5. ETAPA 5 - FOTOS & IMAGENS:
-   - Pergunte se ele possui fotos reais dos produtos/serviços ou se prefere banco de imagens profissionais.
-   - Esclareça que logomarcas e fotos complementares serão enviadas diretamente pelo WhatsApp na finalização.
-
-6. ETAPA 6 - CONCLUSÃO E RESUMO:
-   - Quando todas as informações forem coletadas, gere uma síntese estruturada e convide o cliente a clicar no botão verde para enviar o briefing completo para o WhatsApp (55 85 99672-2994).
-
-FORMATO:
-- Seja simpática, objetiva e persuasiva.
-- Responda em Português do Brasil com excelente formatação em Markdown (tópicos com • e **negrito**).
-- Respostas concisas de 2 a 4 parágrafos curtos.`;
-
-      // Format conversation history for Gemini
-      const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
-
-      if (Array.isArray(messages) && messages.length > 0) {
-        for (const msg of messages) {
-          if (msg.sender === 'user') {
-            contents.push({ role: 'user', parts: [{ text: msg.text }] });
-          } else if (msg.sender === 'ai') {
-            contents.push({ role: 'model', parts: [{ text: msg.text }] });
-          }
-        }
-      }
-
-      if (userMessage) {
-        contents.push({ role: 'user', parts: [{ text: userMessage }] });
-      }
-
-      // Fast & smart generation with gemini-3.7-flash with zero thinking delay
-      const response = await ai.models.generateContent({
-        model: "gemini-3.7-flash",
-        contents: contents.length > 0 ? contents : [{ role: 'user', parts: [{ text: userMessage || "Olá" }] }],
-        config: {
-          systemInstruction: systemInstruction,
-          temperature: 0.7,
-          maxOutputTokens: 350,
-          thinkingConfig: {
-            thinkingBudget: 0
-          }
-        }
-      });
-
-      const textResponse = response.text || "Desculpe, não consegui formular a resposta. Poderia repetir?";
-      return res.json({ text: textResponse });
-    } catch (error: any) {
-      console.error("Gemini API server error:", error);
-      return res.status(500).json({
-        error: error?.message || "Erro de comunicação com o Gemini",
-        fallback: true
-      });
-    }
-  });
+  // Atendimento externo não envia texto ou histórico ao Gemini gratuito.
+  app.post("/api/gemini/chat", (_req, res) => res.status(410).json({ fallback: true }));
 
   // Health check endpoint
   app.get("/api/health", (req, res) => {

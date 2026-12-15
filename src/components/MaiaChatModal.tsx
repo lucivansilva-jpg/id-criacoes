@@ -1,3 +1,4 @@
+import { answerMaiaQuestion } from './maiaFaq';
 import React, { useState, useEffect, Dispatch, SetStateAction, FormEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -18,8 +19,7 @@ import {
   VolumeX,
   FileText
 } from 'lucide-react';
-import { WHATSAPP_BASE_URL } from '../data';
-import { recordLead, incrementMetric } from '../admin/adminState';
+import { commercialMailto } from '../data';
 import { ThemeConfig } from '../theme';
 import { getNicheConsultingInsight } from './BriefingSection';
 
@@ -65,7 +65,7 @@ export function MaiaChatModal({
   const [chatHistory, setChatHistory] = useState<Array<{ sender: 'ai' | 'user'; text: string }>>([
     {
       sender: 'ai',
-      text: 'Olá! Sou a Maia, a Consultora de IA da ID Criações 🚀. Estou conectada via Google Gemini para planejar a estrutura ideal para o seu site.\n\nPara começarmos: qual é o **Nome da sua Empresa, Marca ou Projeto**?'
+      text: 'Olá! Sou a Maia, assistente da ID Criações. Você pode tirar dúvidas sobre os serviços ou começar o briefing do seu site.\n\nPara começarmos: qual é o **Nome da sua Empresa, Marca ou Projeto**?'
     }
   ]);
 
@@ -101,31 +101,7 @@ export function MaiaChatModal({
     }
   };
 
-  const fetchGeminiResponse = async (history: Array<{ sender: 'ai' | 'user'; text: string }>, latestUserMsg: string, currentStep: number) => {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
-
-      const response = await fetch('/api/gemini/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          messages: history,
-          userMessage: latestUserMsg,
-        })
-      });
-
-      clearTimeout(timeoutId);
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.text) return data.text;
-      }
-    } catch {
-      // Fallback
-    }
-
+  const nextBriefingPrompt = (latestUserMsg: string, currentStep: number) => {
     const cleanAnswer = latestUserMsg.trim();
     const currentCompany = formData.companyName || cleanAnswer || 'sua empresa';
     const isGreetingOnly = /^(ol[aá]|oi|bom dia|boa tarde|boa noite|e ai|e a[ií]|opa|hello|hi)[!., ]*$/i.test(cleanAnswer);
@@ -138,7 +114,7 @@ export function MaiaChatModal({
       return `Prazer em conhecer a **${cleanAnswer}**! 🎉\n\nMe conte: qual é o **ramo de atuação, segmento ou ideia do seu negócio**? (Atendemos qualquer nicho: delivery, clínica, energia solar, advocacia, comércio, estética, etc.)`;
     } else if (currentStep === 1) {
       const insight = getNicheConsultingInsight(cleanAnswer, currentCompany);
-      return `${insight.consultingMsg}\n\n📐 **Estrutura recomendada pela IA para ${insight.nicheTitle}:**\n• ${insight.structure}\n\nAgora sobre a sua identidade visual: você **já possui uma Logomarca pronta** ou gostaria que a ID Criações criasse uma para você?`;
+      return `${insight.consultingMsg}\n\n📐 **Estrutura sugerida para ${insight.nicheTitle}:**\n• ${insight.structure}\n\nAgora sobre a sua identidade visual: você **já possui uma Logomarca pronta** ou gostaria que a ID Criações criasse uma para você?`;
     } else if (currentStep === 2) {
       const insight = consultingInsight || getNicheConsultingInsight(formData.industry, currentCompany);
       return `Perfeito! Anotei a informação sobre sua logomarca (${cleanAnswer}). 🎨\n\nVocê tem alguma **preferência de cores** para o site ou referências visuais que admira? (Sugestão para seu segmento: *${insight.colorRecommendation}*)`;
@@ -146,13 +122,21 @@ export function MaiaChatModal({
       return `Excelente escolha visual! 📸\n\nEm relação ao conteúdo: você **possui fotos reais dos seus produtos/serviços**, ou prefere que utilizemos imagens profissionais de banco de imagens de alta definição?`;
     } else {
       const insight = consultingInsight || getNicheConsultingInsight(formData.industry, currentCompany);
-      return `✨ **Briefing Consultivo Concluído com Sucesso!**\n\nOrganizamos todo o diagnóstico estratégico da **${formData.companyName || 'sua empresa'}** (${formData.industry || 'Nicho informado'}):\n• **Estrutura Recomendada:** ${insight.structure}\n• **Logomarca:** ${projectLogoStatus || 'A combinar'}\n• **Cores / Estilo:** ${projectColorPref || 'Cores do nicho'}\n• **Fotos / Imagens:** ${cleanAnswer}\n\n📱 *Observação:* Você pode enviar seus arquivos diretamente no **WhatsApp** ao clicar no botão verde abaixo! 🚀`;
+      return `✨ **Briefing Consultivo Concluído com Sucesso!**\n\nOrganizamos todo o diagnóstico estratégico da **${formData.companyName || 'sua empresa'}** (${formData.industry || 'Nicho informado'}):\n• **Estrutura Recomendada:** ${insight.structure}\n• **Logomarca:** ${projectLogoStatus || 'A combinar'}\n• **Cores / Estilo:** ${projectColorPref || 'Cores do nicho'}\n• **Fotos / Imagens:** ${cleanAnswer}\n\n📱 *Observação:* Abra o rascunho de e-mail pelo botão abaixo. Revise e envie pelo seu aplicativo de e-mail; nada é enviado automaticamente.`;
     }
   };
 
   const handleUserAnswer = async (answerText: string) => {
     if (!answerText.trim() || isAiTyping) return;
     const cleanAnswer = answerText.trim();
+    const faq = answerMaiaQuestion(cleanAnswer);
+    if (faq) {
+      setChatHistory(prev => [...prev, { sender: 'user', text: cleanAnswer }, { sender: 'ai', text: faq }]);
+      setChatInput('');
+      speakText(faq);
+      return;
+    }
+
 
     const updatedHistory = [...chatHistory, { sender: 'user' as const, text: cleanAnswer }];
     setChatHistory(updatedHistory);
@@ -201,7 +185,7 @@ export function MaiaChatModal({
     setAiStep(nextStep);
 
     try {
-      const reply = await fetchGeminiResponse(updatedHistory, cleanAnswer, aiStep);
+      const reply = nextBriefingPrompt(cleanAnswer, aiStep);
       setChatHistory(prev => [...prev, { sender: 'ai', text: reply }]);
       speakText(reply);
     } catch {
@@ -226,9 +210,9 @@ export function MaiaChatModal({
     ]);
   };
 
-  const generateWhatsAppMessage = () => {
+  const generateBriefingMessage = () => {
     const lines = [
-      `*Olá, equipe ID Criações! Acabei de planejar o briefing do meu site com a IA Maia.*`,
+      `*Olá, equipe ID Criações! Acabei de planejar o briefing do meu site com a Maia.*`,
       ``,
       `*Empresa:* ${formData.companyName || 'Não informada'}`,
       `*Segmento:* ${formData.industry || 'Não informado'}`,
@@ -240,27 +224,17 @@ export function MaiaChatModal({
       `Gostaria de tirar dúvidas e dar continuidade à criação do meu site!`
     ].filter(Boolean);
 
-    return encodeURIComponent(lines.join('\n'));
+    return lines.join('\n');
   };
 
-  const handleSendWhatsApp = () => {
-    recordLead({
-      companyName: formData.companyName || 'Lead Maia IA',
-      industry: formData.industry || 'Site',
-      preferredModel: formData.preferredModel || 'Briefing IA',
-      goal: formData.goal,
-      notes: formData.notes,
-      source: 'chat'
-    });
-    incrementMetric('whatsappClicks');
-    const url = `${WHATSAPP_BASE_URL}?text=${generateWhatsAppMessage()}`;
-    window.open(url, '_blank');
+  const handleOpenEmail = () => {
+    window.location.assign(commercialMailto(generateBriefingMessage(), 'Briefing de site | ID Criações'));
     onClose();
   };
 
   const handleFormSubmit = (e: FormEvent) => {
     e.preventDefault();
-    handleSendWhatsApp();
+    handleOpenEmail();
   };
 
   if (!isOpen) return null;
@@ -299,7 +273,7 @@ export function MaiaChatModal({
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 </div>
                 <p className={`text-[11px] ${activeTheme.textMuted}`}>
-                  Powered by Google Gemini • ID Criações
+                  Orientações da ID Criações
                 </p>
               </div>
             </div>
@@ -461,11 +435,11 @@ export function MaiaChatModal({
                   <div className="pt-4 border-t border-emerald-500/20">
                     <button
                       type="button"
-                      onClick={handleSendWhatsApp}
+                      onClick={handleOpenEmail}
                       className="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm sm:text-base rounded-2xl shadow-xl transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <MessageCircle size={20} />
-                      <span>Enviar Briefing Completo para o WhatsApp da Equipe</span>
+                      <span>Abrir briefing no e-mail</span>
                     </button>
                   </div>
                 )}
@@ -545,7 +519,7 @@ export function MaiaChatModal({
                   }`}
                 >
                   <Send size={16} />
-                  <span>Enviar Briefing via WhatsApp</span>
+                  <span>Abrir briefing no e-mail</span>
                 </button>
               </form>
             )}
@@ -570,7 +544,7 @@ export function MaiaChatModal({
                       ? 'Digite o nome da sua empresa...'
                       : aiStep === 1
                       ? 'Qual o ramo ou segmento?'
-                      : 'Digite sua resposta para a Maia...'
+                      : 'Digite sua resposta ou uma dúvida...'
                   }
                   className={`flex-1 px-4 py-3 rounded-xl ${activeTheme.inputBg} border ${activeTheme.inputBorder} ${activeTheme.inputText} ${activeTheme.inputPlaceholder} text-xs sm:text-sm outline-none`}
                 />

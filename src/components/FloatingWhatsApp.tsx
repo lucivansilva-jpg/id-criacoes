@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { MessageCircle, X } from 'lucide-react';
-import { WHATSAPP_NUMBER } from '../data';
+import { Mail, X } from 'lucide-react';
+import { commercialMailto } from '../data';
 
 export function FloatingWhatsApp({ isNavOpen }: { isNavOpen?: boolean }) {
   const [showBubble, setShowBubble] = useState(true);
@@ -43,7 +43,7 @@ export function FloatingWhatsApp({ isNavOpen }: { isNavOpen?: boolean }) {
     };
   }, [isNavOpen]);
 
-  const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Olá! Gostaria de tirar dúvidas e solicitar um orçamento para meu site.')}`;
+  const contactUrl = commercialMailto('Olá! Gostaria de tirar dúvidas e solicitar um orçamento para meu site.');
 
   // Dynamic z-index: elevated to z-[70] when mobile hamburger navigation is open, default z-50
   const dynamicZIndex = isMobileMenuOpen ? 'z-[70]' : 'z-50';
@@ -76,7 +76,7 @@ export function FloatingWhatsApp({ isNavOpen }: { isNavOpen?: boolean }) {
             <div className="flex-1 leading-snug">
               <span className="font-bold text-emerald-400 block text-[10px] sm:text-[11px]">Atendimento Online</span>
               <p className="text-zinc-300 text-[10px] sm:text-[11px] mt-0.5">
-                Precisa de um site? Converse no WhatsApp!
+                Precisa de um site? Escreva pra gente por e-mail!
               </p>
             </div>
           </motion.div>
@@ -91,10 +91,10 @@ export function FloatingWhatsApp({ isNavOpen }: { isNavOpen?: boolean }) {
 
         <motion.a
           id="floating-whatsapp-btn"
-          href={whatsappUrl}
+          href={contactUrl}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Falar no WhatsApp"
+          aria-label="Falar por e-mail"
           whileHover={{
             scale: 1.08,
             y: -5,
@@ -113,10 +113,10 @@ export function FloatingWhatsApp({ isNavOpen }: { isNavOpen?: boolean }) {
             transition={{ duration: 0.4 }}
             className="shrink-0 flex items-center justify-center"
           >
-            <MessageCircle size={24} className="shrink-0 fill-current sm:w-7 sm:h-7" />
+            <Mail size={24} className="shrink-0 fill-current sm:w-7 sm:h-7" />
           </motion.div>
           <span className="hidden md:inline font-black text-xs uppercase tracking-wider pr-1">
-            WhatsApp
+            E-mail
           </span>
           <span className="absolute -top-1 -right-1 flex h-3 w-3 sm:h-3.5 sm:w-3.5">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>

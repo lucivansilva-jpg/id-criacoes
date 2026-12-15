@@ -1,4 +1,4 @@
-import { WEBSITE_MODELS, WHATSAPP_NUMBER } from '../data';
+import { WEBSITE_MODELS } from '../data';
 import { WebsiteModel } from '../types';
 import { 
   SiteConfig, 
@@ -117,47 +117,10 @@ export const DEFAULT_HERO: EditableHeroContent = {
   headlinePrefix: 'Sites e cardápios digitais',
   headlineHighlight: 'para pequenos negócios',
   subheadline: 'Mostre seus serviços, produtos ou cardápio em um site feito para celular. Seus clientes podem pedir orçamento ou fazer pedidos pelo WhatsApp.',
-  whatsappNumber: WHATSAPP_NUMBER
+  whatsappNumber: ''
 };
 
-export const INITIAL_LEADS: LeadSubmission[] = [
-  {
-    id: 'lead-1',
-    companyName: 'Lumina Engenharia Solar',
-    industry: 'Energia Solar',
-    phone: '(85) 98844-1122',
-    preferredModel: 'Lumina Solar (Energia Solar)',
-    goal: 'Gerar Mais Vendas e Clientes no WhatsApp',
-    notes: 'Precisa de formulário de cotação rápido e mapa de atendimento.',
-    createdAt: 'Hoje às 10:42',
-    source: 'form',
-    status: 'novo'
-  },
-  {
-    id: 'lead-2',
-    companyName: 'Dra. Camila Odontologia',
-    industry: 'Saúde / Odonto',
-    phone: '(85) 99123-4567',
-    preferredModel: 'Odonto Smile (Odontologia)',
-    goal: 'Agendamento de Consultas',
-    notes: 'Interesse no plano Landing Page Profissional.',
-    createdAt: 'Ontem às 16:15',
-    source: 'chat',
-    status: 'atendido'
-  },
-  {
-    id: 'lead-3',
-    companyName: 'Pizzaria Bella Napoli',
-    industry: 'Alimentação / Delivery',
-    phone: '(85) 99788-3300',
-    preferredModel: 'Bella Pizza (Pizzaria)',
-    goal: 'Vender Produtos Online',
-    notes: 'Deseja implementar catálogo com cardápio de 40 sabores.',
-    createdAt: 'Há 2 dias',
-    source: 'form',
-    status: 'novo'
-  }
-];
+export const INITIAL_LEADS: LeadSubmission[] = [];
 
 export function getStoredConfig(): SiteConfig {
   if (typeof window === 'undefined') {
@@ -167,7 +130,7 @@ export function getStoredConfig(): SiteConfig {
       hero: DEFAULT_HERO,
       leads: INITIAL_LEADS,
       metrics: {
-        whatsappClicks: 142,
+        whatsappClicks: 0,
         briefingsSent: 28,
         demoViews: 384
       }
@@ -203,11 +166,11 @@ export function getStoredConfig(): SiteConfig {
         plans: currentPlans,
         models: currentModels,
         hero: parsed.hero?.headlineHighlight === 'Web Design Exclusivo que Transforma Visitantes em Clientes Fies'
-          ? { ...DEFAULT_HERO, whatsappNumber: parsed.hero.whatsappNumber || WHATSAPP_NUMBER }
+          ? { ...DEFAULT_HERO, whatsappNumber: '' }
           : parsed.hero || DEFAULT_HERO,
         leads: parsed.leads || INITIAL_LEADS,
         metrics: parsed.metrics || {
-          whatsappClicks: 142,
+          whatsappClicks: 0,
           briefingsSent: 28,
           demoViews: 384
         }
@@ -223,7 +186,7 @@ export function getStoredConfig(): SiteConfig {
     hero: DEFAULT_HERO,
     leads: INITIAL_LEADS,
     metrics: {
-      whatsappClicks: 142,
+      whatsappClicks: 0,
       briefingsSent: 28,
       demoViews: 384
     }

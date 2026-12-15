@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Smartphone, Zap, ShieldCheck, Search, MessageSquare, Headphones, ChevronDown, Check, ArrowRight } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { WHATSAPP_BASE_URL } from '../data';
+import { COMMERCIAL_CONTACT_URL } from '../data';
 
 export function BenefitsSection({ activeTheme }: { activeTheme: ThemeConfig }) {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
@@ -36,7 +36,7 @@ export function BenefitsSection({ activeTheme }: { activeTheme: ThemeConfig }) {
     {
       icon: Headphones,
       title: 'Suporte Técnico Humanizado',
-      description: 'Você nunca fica sozinho. Contamos com um canal de atendimento direto no WhatsApp para tirar dúvidas, realizar alterações e manter seu site sempre atualizado.'
+      description: 'Você nunca fica sozinho. O atendimento da ID Criações é por e-mail. Consulte o seu plano para saber o que inclui suporte e manutenção.'
     }
   ];
 
@@ -135,7 +135,7 @@ export function BenefitsSection({ activeTheme }: { activeTheme: ThemeConfig }) {
           </div>
 
           <a
-            href={WHATSAPP_BASE_URL}
+            href={COMMERCIAL_CONTACT_URL}
             target="_blank"
             rel="noreferrer"
             className={`px-8 py-4 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl transition-all ${activeTheme.accentShadow} active:scale-95 flex items-center gap-2 shrink-0 text-sm sm:text-base`}

@@ -182,7 +182,7 @@ export function BriefingSection({
                 </div>
                 <div className={`p-3 rounded-2xl ${activeTheme.cardBgSubtle} border ${activeTheme.cardBorder} flex items-center gap-2.5`}>
                   <MessageCircle size={18} className="text-emerald-400" />
-                  <span className={`text-xs font-semibold ${activeTheme.textPrimary}`}>Direto no WhatsApp</span>
+                  <span className={`text-xs font-semibold ${activeTheme.textPrimary}`}>Envio por e-mail</span>
                 </div>
               </div>
             </div>

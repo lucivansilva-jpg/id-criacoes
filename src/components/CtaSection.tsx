@@ -1,6 +1,6 @@
 import { MessageCircle, Sparkles, ArrowRight } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { WHATSAPP_BASE_URL } from '../data';
+import { COMMERCIAL_CONTACT_URL } from '../data';
 
 export function CtaSection({ activeTheme }: { activeTheme: ThemeConfig }) {
   return (
@@ -27,13 +27,13 @@ export function CtaSection({ activeTheme }: { activeTheme: ThemeConfig }) {
 
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
               <a
-                href={WHATSAPP_BASE_URL}
+                href={COMMERCIAL_CONTACT_URL}
                 target="_blank"
                 rel="noreferrer"
                 className={`w-full sm:w-auto px-8 py-4 ${activeTheme.isLight ? 'bg-slate-950 text-white hover:bg-slate-900' : 'bg-white text-zinc-950 hover:bg-zinc-100'} font-black rounded-2xl transition-all shadow-xl active:scale-95 flex items-center justify-center gap-2.5 text-sm sm:text-base cursor-pointer`}
               >
                 <MessageCircle size={20} className="stroke-[2.5]" />
-                <span>Solicitar Proposta no WhatsApp</span>
+                <span>Solicitar proposta por e-mail</span>
               </a>
             </div>
           </div>

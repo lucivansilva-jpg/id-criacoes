@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown, HelpCircle, MessageCircle, ArrowRight } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { WHATSAPP_BASE_URL } from '../data';
+import { COMMERCIAL_CONTACT_URL } from '../data';
 
 export function FAQSection({ activeTheme }: { activeTheme: ThemeConfig }) {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
@@ -97,17 +97,17 @@ export function FAQSection({ activeTheme }: { activeTheme: ThemeConfig }) {
               Ainda tem alguma dúvida específica?
             </h4>
             <p className={`text-xs sm:text-sm ${activeTheme.textMuted} mt-1`}>
-              Nosso time está pronto para esclarecer qualquer detalhe técnico ou comercial pelo WhatsApp.
+              Adicionais como cadastro de produtos, integração com estoque, pagamento no seu site e manutenção são detalhados na proposta, conforme o plano. Fale com a ID Criações por e-mail.
             </p>
           </div>
           <a
-            href={WHATSAPP_BASE_URL}
+            href={COMMERCIAL_CONTACT_URL}
             target="_blank"
             rel="noreferrer"
             className={`px-6 py-3.5 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-bold rounded-xl text-xs sm:text-sm transition-all ${activeTheme.accentShadow} active:scale-95 flex items-center gap-2 shrink-0`}
           >
             <MessageCircle size={16} />
-            <span>Tirar Dúvida no WhatsApp</span>
+            <span>Tirar dúvida por e-mail</span>
           </a>
         </div>
       </div>

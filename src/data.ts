@@ -1,7 +1,11 @@
 import { WebsiteModel } from './types';
 
-export const WHATSAPP_NUMBER = '5585996722994';
-export const WHATSAPP_BASE_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
+export const COMMERCIAL_EMAIL = 'idcriacoes7@gmail.com';
+export const COMMERCIAL_CONTACT_URL = 'mailto:' + COMMERCIAL_EMAIL;
+export function commercialMailto(message: string, subject = 'Orçamento | ID Criações') {
+  return COMMERCIAL_CONTACT_URL + '?subject=' + encodeURIComponent(subject)
+    + '&body=' + encodeURIComponent(message.split(String.fromCharCode(10)).join(String.fromCharCode(13, 10)));
+}
 
 export const WEBSITE_MODELS: WebsiteModel[] = [
   {
