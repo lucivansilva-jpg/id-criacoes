@@ -1,4 +1,4 @@
-import { answerMaiaQuestion } from './maiaFaq';
+import { maiaReply, startMaia } from './maiaConversation';
 import React, { useState, useEffect, Dispatch, SetStateAction } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -20,7 +20,6 @@ import {
   FileText
 } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { getNicheConsultingInsight } from './BriefingSection';
 
 interface MaiaChatModalProps {
   isOpen: boolean;
@@ -51,15 +50,10 @@ export function MaiaChatModal({
   setFormData,
   topic = ''
 }: MaiaChatModalProps) {
-  const [aiStep, setAiStep] = useState<number>(0);
+  const [conversation, setConversation] = useState(() => startMaia(topic));
   const [chatInput, setChatInput] = useState('');
-  const [isAiTyping, setIsAiTyping] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
-  const [consultingInsight, setConsultingInsight] = useState<ReturnType<typeof getNicheConsultingInsight> | null>(null);
-
-  const [projectLogoStatus, setProjectLogoStatus] = useState<string>('');
-  const [projectColorPref, setProjectColorPref] = useState<string>('');
-
+  
   const greeting = topic
     ? 'Olá! Sou a Maia, da ID Criações. Seu interesse: ' + topic + '. Conte o que precisa criar ou me faça uma pergunta.'
     : 'Olá! Sou a Maia, assistente da ID Criações. Pode me perguntar sobre sites, logomarca, artes, convites e cardápios, ou contar o que quer criar.';
@@ -95,137 +89,26 @@ export function MaiaChatModal({
     }
   };
 
-  const nextBriefingPrompt = (latestUserMsg: string, currentStep: number) => {
-    const cleanAnswer = latestUserMsg.trim();
-    const currentCompany = formData.companyName || cleanAnswer || 'sua empresa';
-    const isGreetingOnly = /^(ol[aá]|oi|bom dia|boa tarde|boa noite|e ai|e a[ií]|opa|hello|hi)[!., ]*$/i.test(cleanAnswer);
-
-    if (currentStep === 0 && isGreetingOnly) {
-      return `Olá! Que alegria falar com você! 😊\n\nSou a **Maia**, consultora da **ID Criações**. Me conta: qual é o **Nome da sua Empresa, Marca ou Projeto** para iniciarmos o diagnóstico?`;
-    }
-
-    if (currentStep === 0) {
-      return `Prazer em conhecer a **${cleanAnswer}**! 🎉\n\nMe conte: qual é o **ramo de atuação, segmento ou ideia do seu negócio**? (Atendemos qualquer nicho: delivery, clínica, energia solar, advocacia, comércio, estética, etc.)`;
-    } else if (currentStep === 1) {
-      const insight = getNicheConsultingInsight(cleanAnswer, currentCompany);
-      return `${insight.consultingMsg}\n\n📐 **Estrutura sugerida para ${insight.nicheTitle}:**\n• ${insight.structure}\n\nAgora sobre a sua identidade visual: você **já possui uma Logomarca pronta** ou gostaria que a ID Criações criasse uma para você?`;
-    } else if (currentStep === 2) {
-      const insight = consultingInsight || getNicheConsultingInsight(formData.industry, currentCompany);
-      return `Perfeito! Anotei a informação sobre sua logomarca (${cleanAnswer}). 🎨\n\nVocê tem alguma **preferência de cores** para o site ou referências visuais que admira? (Sugestão para seu segmento: *${insight.colorRecommendation}*)`;
-    } else if (currentStep === 3) {
-      return `Excelente escolha visual! 📸\n\nEm relação ao conteúdo: você **possui fotos reais dos seus produtos/serviços**, ou prefere que utilizemos imagens profissionais de banco de imagens de alta definição?`;
-    } else {
-      const insight = consultingInsight || getNicheConsultingInsight(formData.industry, currentCompany);
-      return `✨ **Briefing Consultivo Concluído com Sucesso!**\n\nOrganizamos todo o diagnóstico estratégico da **${formData.companyName || 'sua empresa'}** (${formData.industry || 'Nicho informado'}):\n• **Estrutura Recomendada:** ${insight.structure}\n• **Logomarca:** ${projectLogoStatus || 'A combinar'}\n• **Cores / Estilo:** ${projectColorPref || 'Cores do nicho'}\n• **Fotos / Imagens:** ${cleanAnswer}\n\n📱 *Observação:* Quando quiser, abra o formulário, revise os dados e envie a solicitação. Não há cobrança.`;
-    }
-  };
-
-  const handleUserAnswer = async (answerText: string) => {
-    if (!answerText.trim() || isAiTyping) return;
-    const cleanAnswer = answerText.trim();
-    const faq = answerMaiaQuestion(cleanAnswer);
-    if (faq) {
-      setChatHistory(prev => [...prev, { sender: 'user', text: cleanAnswer }, { sender: 'ai', text: faq }]);
-      setChatInput('');
-      speakText(faq);
-      return;
-    }
-
-
-    const category = (topic + ' ' + cleanAnswer).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    const options: Array<[RegExp, string]> = [
-      [/logomarca|identidade visual|\blogo\b/, 'Para logomarca, conte o nome da marca, o segmento e onde vai usar a arte. No orçamento, confirme os arquivos e as revisões que deseja.'],
-      [/convite/, 'Para convite digital, indique o tipo e a data do evento. Confirmação de presença, mapa e animação dependem do que for combinado na proposta.'],
-      [/\bartes?\b|redes sociais/, 'Para artes, conte quantas peças precisa, os formatos e a data desejada. A criação não inclui publicação nem gestão de perfil.'],
-      [/cardapio|estoque|catalogo/, 'Para um cardápio ou catálogo, diga quantos produtos quer organizar e se precisa só de uma vitrine ou de pedidos. Estoque e checkout são avaliados à parte.'],
-      [/hospedagem|google/, 'Esse serviço depende da situação atual e do que você precisa configurar. Informe o que já tem e o que quer melhorar, sem enviar senhas ou chaves.'],
-    ];
-    if (aiStep === 0 && /^(quero|preciso|gostaria|tenho interesse).*(site|landing|vitrine)/i.test(cleanAnswer)) {
-      const answer = 'Posso te ajudar a planejar o site. Qual é o nome da empresa ou do projeto? Se preferir, abra o formulário e descreva o que precisa.';
-      setChatHistory(prev => [...prev, { sender: 'user', text: cleanAnswer }, { sender: 'ai', text: answer }]);
-      setChatInput('');
-      speakText(answer);
-      return;
-    }
-    const understood = options.find(([rule]) => rule.test(category));
-    if (understood) {
-      const answer = understood[1] + '\n\nSe quiser, use o formulário para enviar seu pedido de proposta.';
-      setChatHistory(prev => [...prev, { sender: 'user', text: cleanAnswer }, { sender: 'ai', text: answer }]);
-      setChatInput('');
-      speakText(answer);
-      return;
-    }
-
-    const updatedHistory = [...chatHistory, { sender: 'user' as const, text: cleanAnswer }];
-    setChatHistory(updatedHistory);
+  useEffect(() => {
+    setConversation(startMaia(topic));
+    setChatHistory([{sender:'ai', text:greeting}]);
     setChatInput('');
-    setIsAiTyping(true);
+  }, [topic, greeting]);
 
-    const isGreeting = /^(ol[aá]|oi|bom dia|boa tarde|boa noite|e ai|e a[ií]|opa|hello|hi)[!., ]*$/i.test(cleanAnswer);
-    let nextStep = aiStep;
-
-    if (aiStep === 0) {
-      if (!isGreeting) {
-        setFormData(prev => ({ ...prev, companyName: cleanAnswer }));
-        nextStep = 1;
-      }
-    } else if (aiStep === 1) {
-      const insight = getNicheConsultingInsight(cleanAnswer, formData.companyName);
-      setConsultingInsight(insight);
-      setFormData(prev => ({
-        ...prev,
-        industry: cleanAnswer,
-        notes: prev.notes ? `${prev.notes} | Nicho: ${cleanAnswer}` : `Nicho: ${cleanAnswer}`
-      }));
-      nextStep = 2;
-    } else if (aiStep === 2) {
-      setProjectLogoStatus(cleanAnswer);
-      setFormData(prev => ({
-        ...prev,
-        notes: `${prev.notes || ''} | Logo: ${cleanAnswer}`.trim()
-      }));
-      nextStep = 3;
-    } else if (aiStep === 3) {
-      setProjectColorPref(cleanAnswer);
-      setFormData(prev => ({
-        ...prev,
-        notes: `${prev.notes || ''} | Cores: ${cleanAnswer}`.trim()
-      }));
-      nextStep = 4;
-    } else if (aiStep === 4) {
-      setFormData(prev => ({
-        ...prev,
-        notes: `${prev.notes || ''} | Fotos: ${cleanAnswer}`.trim()
-      }));
-      nextStep = 5;
-    }
-
-    setAiStep(nextStep);
-
-    try {
-      const reply = nextBriefingPrompt(cleanAnswer, aiStep);
-      setChatHistory(prev => [...prev, { sender: 'ai', text: reply }]);
-      speakText(reply);
-    } catch {
-      const fallback = 'Recebido! Vamos continuar estruturando seu projeto com excelência.';
-      setChatHistory(prev => [...prev, { sender: 'ai', text: fallback }]);
-    } finally {
-      setIsAiTyping(false);
-    }
+  const handleUserAnswer = (answerText: string) => {
+    const cleanAnswer = answerText.trim();
+    if (!cleanAnswer) return;
+    const {state, reply} = maiaReply(conversation, cleanAnswer);
+    setConversation(state);
+    setChatHistory(prev => [...prev, { sender: 'user', text: cleanAnswer }, { sender: 'ai', text: reply }]);
+    setChatInput('');
+    speakText(reply);
   };
 
   const restartChat = () => {
-    setAiStep(0);
+    setConversation(startMaia(topic));
     setChatInput('');
-    setConsultingInsight(null);
-    setProjectLogoStatus('');
-    setProjectColorPref('');
-    setChatHistory([
-      {
-        sender: 'ai',
-        text: greeting
-      }
-    ]);
+    setChatHistory([{ sender: 'ai', text: greeting }]);
   };
 
   if (!isOpen) return null;
@@ -330,61 +213,6 @@ export function MaiaChatModal({
                   );
                 })}
 
-                {isAiTyping && (
-                  <div className="flex gap-3 items-center">
-                    <div className={`w-8 h-8 rounded-xl ${activeTheme.accentBg} flex items-center justify-center shrink-0`}>
-                      <Bot size={14} className={activeTheme.isLight ? 'text-white' : 'text-zinc-950'} />
-                    </div>
-                    <div className={`px-4 py-2.5 rounded-2xl ${activeTheme.cardBgSubtle} border ${activeTheme.cardBorder} text-xs ${activeTheme.textMuted} flex items-center gap-2`}>
-                      <span className="animate-pulse">Maia está analisando seu nicho...</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Suggestions Pills during AI chat */}
-                {aiStep === 1 && !isAiTyping && (
-                  <div className="pt-2">
-                    <span className={`text-[11px] font-bold ${activeTheme.textMuted} block mb-1.5`}>
-                      Sugestões de Segmento:
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {['Delivery & Gastronomia', 'Energia Solar', 'Clínica & Odontologia', 'Advocacia', 'Pet Shop', 'Artesanato', 'Comércio Local'].map((niche) => (
-                        <button
-                          key={niche}
-                          type="button"
-                          onClick={() => handleUserAnswer(niche)}
-                          className={`px-3 py-1 rounded-xl text-xs font-semibold border ${activeTheme.cardBgSubtle} ${activeTheme.cardBorder} ${activeTheme.textSecondary} hover:${activeTheme.textPrimary} transition-all cursor-pointer`}
-                        >
-                          {niche}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {aiStep === 2 && !isAiTyping && (
-                  <div className="pt-2">
-                    <span className={`text-[11px] font-bold ${activeTheme.textMuted} block mb-1.5`}>
-                      Sobre seu logotipo:
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        'Já possuo logotipo pronto em alta qualidade',
-                        'Não tenho logo, quero que a ID Criações crie',
-                        'Tenho apenas uma ideia / rascunho'
-                      ].map((ans) => (
-                        <button
-                          key={ans}
-                          type="button"
-                          onClick={() => handleUserAnswer(ans)}
-                          className={`px-3 py-1 rounded-xl text-xs font-semibold border ${activeTheme.cardBgSubtle} ${activeTheme.cardBorder} ${activeTheme.textSecondary} hover:${activeTheme.textPrimary} transition-all cursor-pointer`}
-                        >
-                          {ans}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
 
           </div>
 
@@ -408,7 +236,7 @@ export function MaiaChatModal({
                 <button
                   type="submit"
                   aria-label="Enviar mensagem para a Maia"
-                  disabled={!chatInput.trim() || isAiTyping}
+                  disabled={!chatInput.trim()}
                   className={`p-3 rounded-xl ${activeTheme.accentBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-md`}
                 >
                   <Send size={16} />
