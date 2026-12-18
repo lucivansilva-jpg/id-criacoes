@@ -27,12 +27,12 @@
         <div class="summary-row"><span>Pedido</span><strong id="order-code">—</strong></div>
         <div class="summary-row"><span>Serviço</span><span>Site Essencial (R$ 350,00 · BRL)</span></div>
         <div class="summary-row"><span>Status oficial</span><strong id="official-status">pending_verification</strong></div>
-        <div class="summary-row"><span>E-mail automático</span><span id="email-status">Inativo (sem transporte real)</span></div>
+        <div class="summary-row"><span>E-mail ao comprador</span><span id="email-status">Manual nesta fase (sem envio automático)</span></div>
         <div class="summary-row"><span>Entrega automática</span><span id="delivery-status">Inativa</span></div>
       </div>
 
       <div id="channel-notice" class="status-box status-box--blocked">
-        Confirmação de e-mail e entrega digital automáticas não estão ativas sem transporte real configurado. Em caso de dúvida, fale por e-mail informando apenas o código do pedido.
+        O e-mail ao comprador é manual nesta fase e a entrega automática permanece inativa. Em caso de dúvida, fale por e-mail informando apenas o código do pedido.
       </div>
 
       <div class="actions">
@@ -43,14 +43,14 @@
     </section>
   </main>
 
-  <footer class="container">ID Criações · Confirmação oficial por payment_check ou notificação assinada</footer>
+  <footer class="container">ID Criações · Confirmação oficial por payment_check e conciliação autenticada</footer>
 
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
       var orderCode = (params.get('order_nsu') || params.get('orderCode') || '').trim();
       var transactionNsu = (params.get('transaction_nsu') || params.get('transactionNsu') || '').trim();
-      var slug = (params.get('slug') || '').trim();
+      var slug = (params.get('slug') || params.get('invoice_slug') || '').trim();
 
       var badgeEl = document.getElementById('status-badge');
       var titleEl = document.getElementById('titulo');
@@ -67,7 +67,7 @@
       function renderResult(data) {
         var status = (data && data.status) || 'pending_verification';
         officialStatusEl.textContent = status;
-        emailStatusEl.textContent = data && data.emailAutomatedActive ? 'Ativo' : 'Inativo (sem transporte real)';
+        emailStatusEl.textContent = data && data.emailAutomatedActive ? 'Ativo' : 'Manual nesta fase (sem envio automático)';
         deliveryStatusEl.textContent = data && data.deliveryFunctionActive ? 'Ativa' : 'Inativa';
 
         if (status === 'confirmed' && data && data.ok) {

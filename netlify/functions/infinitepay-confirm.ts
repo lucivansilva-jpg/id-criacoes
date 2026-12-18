@@ -25,7 +25,7 @@ export default async function handler(req: Request, _context: Context): Promise<
 
   const orderCode = String(body.orderCode || body.order_nsu || '').trim();
   const transactionNsu = String(body.transactionNsu || body.transaction_nsu || '').trim();
-  const slug = String(body.slug || '').trim();
+  const slug = String(body.slug || body.invoice_slug || '').trim();
 
   if (!orderCode) {
     return jsonResponse(

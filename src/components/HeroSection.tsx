@@ -116,7 +116,7 @@ export function HeroSection({
                 </div>
 
                 <p className={`text-xs sm:text-sm ${activeTheme.textSecondary} leading-relaxed mb-4`}>
-                  1 página profissional em modelo, 1 revisão, hospedagem padrão inclusa e domínio à parte. Sem mensalidade fixa. Seu orçamento com a ID Criações acontece aqui pelo site com a Maia.
+                  Para apresentar seu negócio: 1 página em modelo pronto, 1 revisão, hospedagem padrão inclusa e domínio à parte. Sem mensalidade fixa. Seu orçamento com a ID Criações acontece aqui pelo site com a Maia.
                 </p>
 
                 <ul className={`space-y-1.5 text-xs ${activeTheme.textSecondary} mb-5`}>
@@ -209,7 +209,7 @@ export function HeroSection({
                 </div>
 
                 <p className={`text-xs sm:text-sm ${activeTheme.textSecondary} leading-relaxed mb-4`}>
-                  Até 30 itens iniciais (com dados e fotos enviados) e até 10 atualizações simples/mês sem acúmulo. Seu cliente final escolhe os itens para pedir no WhatsApp do seu estabelecimento; você contrata com a ID via Maia.
+                  Cadastro inicial de até 30 itens. A mensalidade cobre hospedagem padrão e até 10 atualizações simples feitas pela ID Criações por mês, sem acúmulo. Seu cliente final escolhe os itens para pedir no WhatsApp do seu estabelecimento; você contrata com a ID via Maia.
                 </p>
 
                 <ul className={`space-y-1.5 text-xs ${activeTheme.textSecondary} mb-5`}>

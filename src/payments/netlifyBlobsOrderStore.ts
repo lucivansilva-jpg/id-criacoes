@@ -41,6 +41,9 @@ export interface BridgeOrderRecord {
   linkFailureReason?: string;
   confirmedTransactionNsu?: string;
   confirmedAt?: string;
+  paidAmountCents?: number;
+  captureMethod?: string;
+  installments?: number;
   effectTriggeredCount: number;
   emailAutomatedActive: boolean;
   deliveryFunctionActive: boolean;

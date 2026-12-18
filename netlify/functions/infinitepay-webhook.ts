@@ -23,24 +23,16 @@ export default async function handler(req: Request, _context: Context): Promise<
     return jsonResponse({ ok: false, message: 'Falha ao ler payload.' }, 400);
   }
 
-  const signatureHeader =
-    req.headers.get('x-infinitepay-signature') ||
-    req.headers.get('x-hub-signature-256') ||
-    undefined;
-
   try {
     const bridge = createRuntimeNetlifyBridgeService();
-    const result = await bridge.handleWebhookNotification({
-      rawPayload,
-      signatureHeader
-    });
-
+    const result = await bridge.handleWebhookNotification({ rawPayload });
     return jsonResponse(result, result.statusCode);
   } catch {
     return jsonResponse(
       {
         ok: false,
-        message: 'Erro interno ao processar webhook.'
+        webhookBlocked: true,
+        message: 'Erro interno ao processar webhook bloqueado.'
       },
       500
     );

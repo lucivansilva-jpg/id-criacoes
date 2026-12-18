@@ -7,14 +7,10 @@ import {
   buildEmailConfirmationDraft,
   buildPostPaymentMessageDraft,
   resolveCatalogService,
-  verifyWebhookSignatureHmac,
   type CreateInfinitePayLinkPayload,
-  type CreateInfinitePayLinkResponse,
   type CustomerMinimalData,
   type ExplicitAcceptance,
-  type InfinitePayTransport,
-  type PaymentCheckPayload,
-  type PaymentCheckResponse
+  type PaymentCheckPayload
 } from './infinitePayCheckout';
 import {
   buildIdempotencyLockKey,
@@ -50,11 +46,35 @@ const FORBIDDEN_URL_PARAMS = new Set([
   'secret'
 ]);
 
-export interface BridgePaymentCheckResponse extends PaymentCheckResponse {
+const GENERIC_CHECKOUT_SEGMENTS = new Set(['pay', 'checkout', 'link', 'links', 'invoice', 'invoices']);
+
+export interface BridgeCreateLinkResult {
+  url: string;
+  slug?: string;
+  invoice_slug?: string;
+  accountHandle?: string;
+}
+
+export interface BridgePaymentCheckResponse {
+  success?: boolean;
+  paid: boolean;
+  amount: number;
+  paid_amount: number;
+  installments?: number;
+  capture_method?: 'pix' | 'credit_card' | string;
+  order_nsu?: string;
+  slug?: string;
+  invoice_slug?: string;
+  transaction_nsu?: string;
+  accountHandle?: string;
   currency?: string;
 }
 
-export interface BridgeTransport extends InfinitePayTransport {
+export interface BridgeTransport {
+  createLink(
+    payload: CreateInfinitePayLinkPayload,
+    apiKey?: string
+  ): Promise<BridgeCreateLinkResult>;
   checkPaymentStatus(
     payload: PaymentCheckPayload,
     apiKey?: string
@@ -87,8 +107,11 @@ export interface BridgeReadinessReport {
   persistenceReady: boolean;
   termsApproved: boolean;
   approvedDeadlineText: string | null;
+  emailMode: 'manual';
   emailAutomatedActive: false;
   deliveryFunctionActive: false;
+  webhookAutomatedActive: false;
+  notices: string[];
   blockers: string[];
   supplierIdentity: typeof OFFICIAL_SUPPLIER_IDENTITY;
 }
@@ -148,6 +171,7 @@ export type BridgeConfirmResult =
       orderCode: string;
       serviceId: typeof SITE_ESSENCIAL_SERVICE_ID;
       amountCents: typeof SITE_ESSENCIAL_PRICE_CENTS;
+      paidAmountCents: number;
       currency: typeof SITE_ESSENCIAL_CURRENCY;
       confirmedAt: string;
       effectTriggeredCount: number;
@@ -174,37 +198,28 @@ export type BridgeConfirmResult =
       orderCode?: string;
     };
 
-export type BridgeWebhookResult =
-  | {
-      ok: true;
-      statusCode: number;
-      orderCode: string;
-      status: BridgeOrderStatus;
-      code: 'AWAITING_OFFICIAL_VERIFICATION' | 'WEBHOOK_VERIFIED_AND_CONFIRMED' | 'ALREADY_CONFIRMED';
-      confirmed: boolean;
-      emailAutomatedActive: false;
-      deliveryFunctionActive: false;
-      message: string;
-    }
-  | {
-      ok: false;
-      statusCode: number;
-      code:
-        | 'CHECKOUT_DISABLED'
-        | 'WEBHOOK_SECRET_NOT_CONFIGURED'
-        | 'WEBHOOK_SIGNATURE_INVALID'
-        | 'INVALID_WEBHOOK_PAYLOAD'
-        | 'ORDER_NOT_FOUND'
-        | 'VERIFICATION_MISMATCH'
-        | 'TRANSACTION_ALREADY_USED'
-        | 'CONCURRENCY_CONFLICT';
-      message: string;
-    };
+export interface WebhookExtractedIdentifiers {
+  orderNsu: string;
+  transactionNsu: string;
+  invoiceSlug: string;
+}
+
+export type BridgeWebhookResult = {
+  ok: false;
+  statusCode: 403;
+  webhookBlocked: true;
+  code: 'WEBHOOK_BLOCKED_NO_OFFICIAL_SIGNATURE';
+  emailAutomatedActive: false;
+  deliveryFunctionActive: false;
+  extractedInvoiceSlugPresent: boolean;
+  message: string;
+};
 
 export interface SafeAdminOrderSummary {
   orderCode: string;
   serviceId: typeof SITE_ESSENCIAL_SERVICE_ID;
   amountCents: typeof SITE_ESSENCIAL_PRICE_CENTS;
+  paidAmountCents?: number;
   currency: typeof SITE_ESSENCIAL_CURRENCY;
   status: BridgeOrderStatus;
   checkoutSlug: string;
@@ -220,6 +235,10 @@ export interface SafeAdminOrderSummary {
 function isValidEmail(email: string): boolean {
   const trimmed = (email || '').trim();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) && trimmed.length <= 160;
+}
+
+function hasNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
 }
 
 export function isSafeHttpsUrlWithoutPii(rawUrl?: string): boolean {
@@ -250,6 +269,94 @@ export function validateProviderCheckoutUrl(rawUrl: string): { valid: boolean; h
     };
   } catch {
     return { valid: false, host: '' };
+  }
+}
+
+/**
+ * Extrai o slug documentado da resposta de criação de link da InfinitePay:
+ * 1. Campos explícitos `invoice_slug` ou `slug` se retornados no JSON
+ * 2. Parâmetros de query `l`, `invoice_slug` ou `slug` na URL retornada
+ * 3. Segmento de caminho (ex: `/pay/<slug>` ou último segmento quando não for a própria handle)
+ * Caso a API retorne apenas a URL sem slug embutido, retorna '' e o slug será validado no payment_check.
+ */
+export function extractSlugFromLinkResponse(
+  linkResult: Pick<BridgeCreateLinkResult, 'url' | 'slug' | 'invoice_slug'>,
+  merchantHandle?: string
+): string {
+  if (hasNonEmptyString(linkResult.invoice_slug)) {
+    return linkResult.invoice_slug.trim();
+  }
+  if (hasNonEmptyString(linkResult.slug)) {
+    return linkResult.slug.trim();
+  }
+  if (!hasNonEmptyString(linkResult.url)) {
+    return '';
+  }
+
+  try {
+    const parsed = new URL(linkResult.url.trim());
+    const fromQuery =
+      parsed.searchParams.get('l') ||
+      parsed.searchParams.get('invoice_slug') ||
+      parsed.searchParams.get('slug');
+    if (hasNonEmptyString(fromQuery)) {
+      return fromQuery.trim();
+    }
+
+    const segments = parsed.pathname
+      .split('/')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (segments.length === 0) {
+      return '';
+    }
+
+    const normalizedHandle = (merchantHandle || '').trim().toLowerCase();
+    if (segments.length >= 2) {
+      const candidate = segments[segments.length - 1];
+      if (
+        candidate.toLowerCase() !== normalizedHandle &&
+        !GENERIC_CHECKOUT_SEGMENTS.has(candidate.toLowerCase())
+      ) {
+        return candidate;
+      }
+    }
+
+    if (segments.length === 1) {
+      const only = segments[0];
+      if (
+        only.toLowerCase() !== normalizedHandle &&
+        !GENERIC_CHECKOUT_SEGMENTS.has(only.toLowerCase())
+      ) {
+        return only;
+      }
+    }
+
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Extrai identificadores documentados do webhook da InfinitePay (`invoice_slug` prioritário sobre `slug`).
+ */
+export function extractWebhookIdentifiers(rawPayload: string): WebhookExtractedIdentifiers {
+  try {
+    const parsed = JSON.parse(rawPayload || '{}') as Record<string, unknown>;
+    const orderNsu = typeof parsed.order_nsu === 'string' ? parsed.order_nsu.trim() : '';
+    const transactionNsu =
+      typeof parsed.transaction_nsu === 'string' ? parsed.transaction_nsu.trim() : '';
+    const invoiceSlug =
+      typeof parsed.invoice_slug === 'string' && parsed.invoice_slug.trim()
+        ? parsed.invoice_slug.trim()
+        : typeof parsed.slug === 'string'
+        ? parsed.slug.trim()
+        : '';
+
+    return { orderNsu, transactionNsu, invoiceSlug };
+  } catch {
+    return { orderNsu: '', transactionNsu: '', invoiceSlug: '' };
   }
 }
 
@@ -293,7 +400,7 @@ export class LiveInfinitePayBridgeTransport implements BridgeTransport {
   async createLink(
     payload: CreateInfinitePayLinkPayload,
     apiKey?: string
-  ): Promise<CreateInfinitePayLinkResponse> {
+  ): Promise<BridgeCreateLinkResult> {
     if (!apiKey) {
       throw new Error('INFINITEPAY_API_KEY ausente no servidor.');
     }
@@ -310,14 +417,16 @@ export class LiveInfinitePayBridgeTransport implements BridgeTransport {
       throw new Error(`InfinitePay /links falhou com status ${response.status}`);
     }
 
-    const data = (await response.json()) as Partial<CreateInfinitePayLinkResponse>;
-    if (!data.url || !data.slug) {
-      throw new Error('Resposta inválida da InfinitePay ao criar link.');
+    const data = (await response.json()) as Partial<BridgeCreateLinkResult>;
+    if (!hasNonEmptyString(data.url)) {
+      throw new Error('Resposta inválida da InfinitePay ao criar link (url ausente).');
     }
+
     return {
       url: data.url,
-      slug: data.slug,
-      ...(data.accountHandle ? { accountHandle: data.accountHandle } : {})
+      ...(hasNonEmptyString(data.slug) ? { slug: data.slug.trim() } : {}),
+      ...(hasNonEmptyString(data.invoice_slug) ? { invoice_slug: data.invoice_slug.trim() } : {}),
+      ...(hasNonEmptyString(data.accountHandle) ? { accountHandle: data.accountHandle.trim() } : {})
     };
   }
 
@@ -450,11 +559,10 @@ export class NetlifyInfinitePayBridgeService {
       );
     }
 
-    if (!this.config.emailTransportConfigured) {
-      blockers.push(
-        'Envio automático de e-mail ainda sem transporte real configurado no servidor (permanece desativado).'
-      );
-    }
+    const notices = [
+      'E-mail ao comprador é manual nesta fase (envio automático inativo; rascunho interno disponível apenas após confirmação).',
+      'Webhook automático mantido bloqueado porque a InfinitePay não documenta assinatura oficial de webhook; confirmação ocorre via payment_check e conciliação autenticada.'
+    ];
 
     return {
       ready: blockers.length === 0,
@@ -471,8 +579,11 @@ export class NetlifyInfinitePayBridgeService {
         this.config.siteEssencialTermsApproved && this.config.siteEssencialDeadline
           ? this.config.siteEssencialDeadline
           : null,
+      emailMode: 'manual',
       emailAutomatedActive: false,
       deliveryFunctionActive: false,
+      webhookAutomatedActive: false,
+      notices,
       blockers,
       supplierIdentity: OFFICIAL_SUPPLIER_IDENTITY
     };
@@ -660,7 +771,7 @@ export class NetlifyInfinitePayBridgeService {
       ]
     };
 
-    let linkResult: CreateInfinitePayLinkResponse;
+    let linkResult: BridgeCreateLinkResult;
     try {
       linkResult = await this.transport.createLink(payload, this.config.apiKey);
     } catch {
@@ -688,9 +799,8 @@ export class NetlifyInfinitePayBridgeService {
     const urlValidation = validateProviderCheckoutUrl(linkResult.url);
     const handleMismatch =
       Boolean(linkResult.accountHandle) && linkResult.accountHandle !== this.config.handle;
-    const cleanSlug = (linkResult.slug || '').trim();
 
-    if (!urlValidation.valid || !cleanSlug || handleMismatch) {
+    if (!urlValidation.valid || handleMismatch) {
       const current = await this.store.getOrderWithEtag(orderCode);
       if (current) {
         await this.store.updateOrderIfMatch(
@@ -712,6 +822,7 @@ export class NetlifyInfinitePayBridgeService {
       };
     }
 
+    const extractedSlug = extractSlugFromLinkResponse(linkResult, this.config.handle);
     const latestBeforeUpdate = await this.store.getOrderWithEtag(orderCode);
     const targetEtag = latestBeforeUpdate?.etag || saved.etag;
     const updatedRecord: BridgeOrderRecord = {
@@ -719,7 +830,7 @@ export class NetlifyInfinitePayBridgeService {
       status: 'pending_payment',
       providerHost: urlValidation.host,
       checkoutUrl: linkResult.url,
-      checkoutSlug: cleanSlug,
+      checkoutSlug: extractedSlug,
       updatedAt: new Date().toISOString()
     };
 
@@ -741,7 +852,7 @@ export class NetlifyInfinitePayBridgeService {
       amountCents: SITE_ESSENCIAL_PRICE_CENTS,
       currency: SITE_ESSENCIAL_CURRENCY,
       checkoutUrl: linkResult.url,
-      checkoutSlug: cleanSlug,
+      checkoutSlug: extractedSlug,
       status: 'pending_payment',
       approvedDeadlineText: this.config.siteEssencialDeadline,
       emailAutomatedActive: false,
@@ -818,7 +929,7 @@ export class NetlifyInfinitePayBridgeService {
       orderCode: record.orderCode,
       status: nextStatus,
       message:
-        'Retorno do navegador registrado apenas como aviso pendente; aguardando confirmação oficial.',
+        'Retorno do navegador registrado apenas como aviso pendente; aguardando confirmação oficial via payment_check.',
       emailAutomatedActive: false,
       deliveryFunctionActive: false
     };
@@ -880,6 +991,7 @@ export class NetlifyInfinitePayBridgeService {
         orderCode: record.orderCode,
         serviceId: SITE_ESSENCIAL_SERVICE_ID,
         amountCents: SITE_ESSENCIAL_PRICE_CENTS,
+        paidAmountCents: record.paidAmountCents || SITE_ESSENCIAL_PRICE_CENTS,
         currency: SITE_ESSENCIAL_CURRENCY,
         confirmedAt: record.confirmedAt || record.updatedAt,
         effectTriggeredCount: record.effectTriggeredCount,
@@ -889,7 +1001,7 @@ export class NetlifyInfinitePayBridgeService {
       };
     }
 
-    if (!record.checkoutUrl || !record.checkoutSlug || record.status === 'awaiting_provider_link') {
+    if (!record.checkoutUrl || record.status === 'awaiting_provider_link' || record.status === 'link_failed') {
       return {
         ok: false,
         statusCode: 409,
@@ -901,7 +1013,7 @@ export class NetlifyInfinitePayBridgeService {
     }
 
     const slugToVerify = requestedSlug || (params.allowStoredSlugFallback ? record.checkoutSlug : '');
-    if (!slugToVerify || slugToVerify !== record.checkoutSlug) {
+    if (!slugToVerify || (record.checkoutSlug && slugToVerify !== record.checkoutSlug)) {
       await this.store.updateOrderIfMatch(
         {
           ...record,
@@ -916,7 +1028,7 @@ export class NetlifyInfinitePayBridgeService {
         status: 'verification_mismatch',
         code: 'VERIFICATION_MISMATCH',
         orderCode: record.orderCode,
-        message: 'Identificador da cobrança (slug) divergente do pedido registrado.'
+        message: 'Identificador da fatura (slug) ausente ou divergente do pedido registrado.'
       };
     }
 
@@ -967,7 +1079,7 @@ export class NetlifyInfinitePayBridgeService {
       };
     }
 
-    if (checkRes.paid !== true) {
+    if (checkRes.success !== true || checkRes.paid !== true) {
       await this.store.updateOrderIfMatch(
         {
           ...record,
@@ -982,22 +1094,33 @@ export class NetlifyInfinitePayBridgeService {
         status: 'pending_verification',
         code: 'PAYMENT_NOT_CONFIRMED',
         orderCode: record.orderCode,
-        message: 'Pagamento ainda não liquidado segundo a consulta oficial payment_check.'
+        message: 'Pagamento ainda não liquidado segundo a consulta oficial payment_check (success && paid).'
       };
     }
 
-    const orderMatches = checkRes.order_nsu === record.orderCode;
-    const slugMatches = checkRes.slug === record.checkoutSlug;
-    const txMatches = checkRes.transaction_nsu === cleanTx;
+    // A resposta de payment_check vincula-se aos parâmetros enviados para o pedido.
+    // Quando campos de identidade vierem na resposta, exige coincidência; se omitidos, mantém o vínculo do pedido.
+    const orderMatches =
+      !hasNonEmptyString(checkRes.order_nsu) || checkRes.order_nsu.trim() === record.orderCode;
+    const responseSlug = hasNonEmptyString(checkRes.invoice_slug)
+      ? checkRes.invoice_slug.trim()
+      : hasNonEmptyString(checkRes.slug)
+      ? checkRes.slug.trim()
+      : '';
+    const slugMatches = !responseSlug || responseSlug === slugToVerify;
+    const txMatches =
+      !hasNonEmptyString(checkRes.transaction_nsu) || checkRes.transaction_nsu.trim() === cleanTx;
     const handleMatches =
-      !checkRes.accountHandle || checkRes.accountHandle === this.config.handle;
+      !hasNonEmptyString(checkRes.accountHandle) || checkRes.accountHandle.trim() === this.config.handle;
     const currencyMatches =
-      !checkRes.currency || checkRes.currency.toUpperCase() === SITE_ESSENCIAL_CURRENCY;
+      !hasNonEmptyString(checkRes.currency) || checkRes.currency.trim().toUpperCase() === SITE_ESSENCIAL_CURRENCY;
+
+    // amount deve ser exatamente 35000 e paid_amount inteiro >= amount (acréscimo eventual de tarifas ao comprador)
     const amountMatches =
       Number.isInteger(checkRes.amount) &&
-      Number.isInteger(checkRes.paid_amount) &&
       checkRes.amount === SITE_ESSENCIAL_PRICE_CENTS &&
-      checkRes.paid_amount === SITE_ESSENCIAL_PRICE_CENTS;
+      Number.isInteger(checkRes.paid_amount) &&
+      checkRes.paid_amount >= checkRes.amount;
 
     if (
       !orderMatches ||
@@ -1022,7 +1145,7 @@ export class NetlifyInfinitePayBridgeService {
         code: 'VERIFICATION_MISMATCH',
         orderCode: record.orderCode,
         message:
-          'Divergência entre pedido, cobrança, transação, conta, moeda ou valor no payment_check.'
+          'Divergência entre pedido, fatura, transação, conta, moeda ou valores no payment_check.'
       };
     }
 
@@ -1048,9 +1171,15 @@ export class NetlifyInfinitePayBridgeService {
 
     const confirmedRecord: BridgeOrderRecord = {
       ...record,
+      checkoutSlug: record.checkoutSlug || slugToVerify,
       status: 'confirmed',
       confirmedTransactionNsu: cleanTx,
       confirmedAt: nowIso,
+      paidAmountCents: checkRes.paid_amount,
+      ...(hasNonEmptyString(checkRes.capture_method) ? { captureMethod: checkRes.capture_method.trim() } : {}),
+      ...(typeof checkRes.installments === 'number' && Number.isInteger(checkRes.installments)
+        ? { installments: checkRes.installments }
+        : {}),
       updatedAt: nowIso,
       effectTriggeredCount: 1,
       emailAutomatedActive: false,
@@ -1085,6 +1214,7 @@ export class NetlifyInfinitePayBridgeService {
           orderCode: reread.record.orderCode,
           serviceId: SITE_ESSENCIAL_SERVICE_ID,
           amountCents: SITE_ESSENCIAL_PRICE_CENTS,
+          paidAmountCents: reread.record.paidAmountCents || SITE_ESSENCIAL_PRICE_CENTS,
           currency: SITE_ESSENCIAL_CURRENCY,
           confirmedAt: reread.record.confirmedAt || reread.record.updatedAt,
           effectTriggeredCount: reread.record.effectTriggeredCount,
@@ -1110,181 +1240,37 @@ export class NetlifyInfinitePayBridgeService {
       orderCode: confirmedRecord.orderCode,
       serviceId: SITE_ESSENCIAL_SERVICE_ID,
       amountCents: SITE_ESSENCIAL_PRICE_CENTS,
+      paidAmountCents: confirmedRecord.paidAmountCents || SITE_ESSENCIAL_PRICE_CENTS,
       currency: SITE_ESSENCIAL_CURRENCY,
       confirmedAt: nowIso,
       effectTriggeredCount: 1,
       emailAutomatedActive: false,
       deliveryFunctionActive: false,
       message:
-        'Pagamento confirmado oficialmente via payment_check. E-mail automático e entrega digital permanecem inativos sem transporte real.'
+        'Pagamento confirmado oficialmente via payment_check. E-mail ao comprador permanece manual nesta fase.'
     };
   }
 
+  /**
+   * A InfinitePay não documenta cabeçalho de assinatura criptográfica oficial para webhooks.
+   * Não inventamos cabeçalho proprietário: o webhook permanece bloqueado até haver assinatura oficial comprovada,
+   * mantendo o registro inalterado e delegando a confirmação para payment_check / conciliação autenticada.
+   */
   async handleWebhookNotification(params: {
     rawPayload: string;
-    signatureHeader?: string | null;
-    now?: Date;
   }): Promise<BridgeWebhookResult> {
-    if (!this.config.enabled) {
-      return {
-        ok: false,
-        statusCode: 503,
-        code: 'CHECKOUT_DISABLED',
-        message: 'Checkout InfinitePay desativado.'
-      };
-    }
-
-    if (!this.config.webhookSecret) {
-      return {
-        ok: false,
-        statusCode: 503,
-        code: 'WEBHOOK_SECRET_NOT_CONFIGURED',
-        message: 'Segredo de webhook não configurado no servidor.'
-      };
-    }
-
-    if (
-      !params.signatureHeader ||
-      !verifyWebhookSignatureHmac(
-        params.rawPayload,
-        params.signatureHeader,
-        this.config.webhookSecret
-      )
-    ) {
-      return {
-        ok: false,
-        statusCode: 403,
-        code: 'WEBHOOK_SIGNATURE_INVALID',
-        message: 'Assinatura de webhook ausente ou inválida.'
-      };
-    }
-
-    let parsed: { order_nsu?: unknown; transaction_nsu?: unknown; slug?: unknown };
-    try {
-      parsed = JSON.parse(params.rawPayload || '{}');
-    } catch {
-      return {
-        ok: false,
-        statusCode: 400,
-        code: 'INVALID_WEBHOOK_PAYLOAD',
-        message: 'Payload JSON do webhook inválido.'
-      };
-    }
-
-    const orderCode = typeof parsed.order_nsu === 'string' ? parsed.order_nsu.trim() : '';
-    const txNsu = typeof parsed.transaction_nsu === 'string' ? parsed.transaction_nsu.trim() : '';
-    const slug = typeof parsed.slug === 'string' ? parsed.slug.trim() : '';
-
-    if (!orderCode) {
-      return {
-        ok: false,
-        statusCode: 400,
-        code: 'INVALID_WEBHOOK_PAYLOAD',
-        message: 'order_nsu ausente no aviso de webhook.'
-      };
-    }
-
-    const found = await this.store.getOrderWithEtag(orderCode);
-    if (!found) {
-      return {
-        ok: false,
-        statusCode: 404,
-        code: 'ORDER_NOT_FOUND',
-        message: 'Pedido do webhook não localizado.'
-      };
-    }
-
-    const now = params.now || new Date();
-    const { record, etag } = found;
-
-    if (record.status === 'confirmed' || record.effectTriggeredCount > 0) {
-      return {
-        ok: true,
-        statusCode: 200,
-        orderCode: record.orderCode,
-        status: 'confirmed',
-        code: 'ALREADY_CONFIRMED',
-        confirmed: true,
-        emailAutomatedActive: false,
-        deliveryFunctionActive: false,
-        message: 'Pedido já confirmado oficialmente.'
-      };
-    }
-
-    const hintUpdate = await this.store.updateOrderIfMatch(
-      {
-        ...record,
-        status: 'pending_verification',
-        lastHintSource: 'webhook',
-        lastHintAt: now.toISOString(),
-        updatedAt: now.toISOString()
-      },
-      etag
-    );
-
-    if (!hintUpdate.ok) {
-      return {
-        ok: false,
-        statusCode: 409,
-        code: 'CONCURRENCY_CONFLICT',
-        message: 'Concorrência ao registrar aviso de webhook.'
-      };
-    }
-
-    if (txNsu && slug) {
-      const checkResult = await this.confirmOrderViaPaymentCheck({
-        orderCode,
-        transactionNsu: txNsu,
-        slug,
-        now
-      });
-
-      if (checkResult.ok === true) {
-        return {
-          ok: true,
-          statusCode: 200,
-          orderCode,
-          status: 'confirmed',
-          code: checkResult.alreadyConfirmed
-            ? 'ALREADY_CONFIRMED'
-            : 'WEBHOOK_VERIFIED_AND_CONFIRMED',
-          confirmed: true,
-          emailAutomatedActive: false,
-          deliveryFunctionActive: false,
-          message: 'Aviso assinado recebido e pagamento confirmado oficialmente via payment_check.'
-        };
-      }
-      if (checkResult.ok === false) {
-        if (checkResult.code === 'TRANSACTION_ALREADY_USED') {
-          return {
-            ok: false,
-            statusCode: 409,
-            code: 'TRANSACTION_ALREADY_USED',
-            message: checkResult.message
-          };
-        }
-        if (checkResult.code === 'VERIFICATION_MISMATCH' || checkResult.code === 'INVALID_PROVIDER_LINK') {
-          return {
-            ok: false,
-            statusCode: 422,
-            code: 'VERIFICATION_MISMATCH',
-            message: checkResult.message
-          };
-        }
-      }
-    }
+    const extracted = extractWebhookIdentifiers(params.rawPayload);
 
     return {
-      ok: true,
-      statusCode: 202,
-      orderCode,
-      status: 'pending_verification',
-      code: 'AWAITING_OFFICIAL_VERIFICATION',
-      confirmed: false,
+      ok: false,
+      statusCode: 403,
+      webhookBlocked: true,
+      code: 'WEBHOOK_BLOCKED_NO_OFFICIAL_SIGNATURE',
       emailAutomatedActive: false,
       deliveryFunctionActive: false,
+      extractedInvoiceSlugPresent: Boolean(extracted.invoiceSlug),
       message:
-        'Aviso assinado recebido apenas como sinalização; aguardando confirmação oficial via payment_check.'
+        'Webhook mantido bloqueado: a documentação oficial da InfinitePay não fornece assinatura criptográfica de origem para webhooks e nenhum cabeçalho inventado é aceito. Utilize payment_check vinculado ao pedido ou conciliação administrativa autenticada.'
     };
   }
 
@@ -1302,6 +1288,7 @@ export class NetlifyInfinitePayBridgeService {
         orderCode: r.orderCode,
         serviceId: r.serviceId,
         amountCents: r.amountCents,
+        ...(typeof r.paidAmountCents === 'number' ? { paidAmountCents: r.paidAmountCents } : {}),
         currency: r.currency,
         status: r.status,
         checkoutSlug: r.checkoutSlug,

@@ -29,7 +29,7 @@
         <div class="summary-row"><span>Mensalidade fixa</span><span>Não possui</span></div>
         <div class="summary-row"><span>Fornecedor</span><span>ID Criações · idcriacoes7@gmail.com</span></div>
         <div class="summary-row"><span>Prazo oficial</span><span id="prazo-oficial">Consultando servidor...</span></div>
-        <div class="summary-row"><span>E-mail automático</span><span id="status-email">Inativo (sem transporte real)</span></div>
+        <div class="summary-row"><span>E-mail ao comprador</span><span id="status-email">Manual nesta fase (sem envio automático)</span></div>
         <div class="summary-row"><span>Entrega automática</span><span id="status-entrega">Inativa</span></div>
       </div>
 
@@ -69,7 +69,7 @@
           </label>
           <label class="check-item" for="acc-conditions">
             <input id="acc-conditions" type="checkbox">
-            <span>Estou ciente das condições comerciais e de que e-mail automático e entrega digital só atuam quando habilitados.</span>
+            <span>Estou ciente das condições comerciais, de que o e-mail ao comprador é manual nesta fase e de que a confirmação ocorre por consulta oficial payment_check ou conciliação.</span>
           </label>
           <label class="check-item" for="acc-supplier">
             <input id="acc-supplier" type="checkbox">
@@ -143,7 +143,7 @@
           : 'Pendente de aprovação no servidor';
         emailEl.textContent = data && data.emailAutomatedActive
           ? 'Ativo'
-          : 'Inativo (sem transporte real)';
+          : 'Manual nesta fase (sem envio automático)';
         entregaEl.textContent = data && data.deliveryFunctionActive
           ? 'Ativa'
           : 'Inativa';
@@ -152,7 +152,7 @@
           badgeEl.textContent = 'Pronto para compra';
           badgeEl.className = 'badge badge--ok';
           boxEl.className = 'status-box status-box--ready';
-          titleEl.textContent = 'Site Essencial habilitado no servidor. Preencha seus dados e marque os termos para pagar.';
+          titleEl.textContent = 'Site Essencial habilitado no servidor (e-mail ao comprador é manual nesta fase; webhook bloqueado sem assinatura oficial). Preencha seus dados e marque os termos para pagar.';
         } else {
           badgeEl.textContent = 'Compra bloqueada';
           badgeEl.className = 'badge badge--warn';

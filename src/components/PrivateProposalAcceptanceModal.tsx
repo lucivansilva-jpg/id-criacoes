@@ -324,9 +324,9 @@ export function PrivateProposalAcceptanceModal({
                         </p>
                         <ul className="list-disc pl-5 space-y-1 text-zinc-400">
                           <li>Escopo exclusivo para checkout online: Site Essencial (35000 centavos / BRL).</li>
-                          <li>E-mail automático: {bridgeStatus?.emailAutomatedActive ? 'Ativo' : 'Inativo (sem transporte real configurado)'}.</li>
+                          <li>E-mail ao comprador: {bridgeStatus?.emailAutomatedActive ? 'Ativo' : 'Manual nesta fase (sem envio automático; não bloqueia cobrança)'}.</li>
                           <li>Função de entrega automática: {bridgeStatus?.deliveryFunctionActive ? 'Ativa' : 'Inativa'}.</li>
-                          <li>Confirmação depende exclusivamente da consulta oficial payment_check ou notificação assinada, nunca apenas do navegador.</li>
+                          <li>Confirmação exclusivamente via consulta oficial payment_check ou conciliação autenticada (webhook mantido bloqueado sem assinatura oficial).</li>
                           {bridgeStatus?.blockers?.map((blocker, idx) => (
                             <li key={idx} className="text-amber-300">{blocker}</li>
                           ))}
