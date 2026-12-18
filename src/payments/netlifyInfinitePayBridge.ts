@@ -235,8 +235,9 @@ export type BridgeWebhookResult = {
 };
 
 /**
- * Resumo seguro exibido no painel autenticado do proprietário.
- * Não inclui nome, e-mail ou qualquer dado pessoal do cliente.
+ * Resumo autenticado exibido exclusivamente no painel do proprietário (lucivan.silva@gmail.com).
+ * Inclui nome e e-mail salvos do pedido somente nesta listagem protegida para resposta manual.
+ * Nunca exposto em retorno, status, webhook, URL ou endpoints públicos.
  */
 export interface SafeAdminOrderSummary {
   orderCode: string;
@@ -246,6 +247,8 @@ export interface SafeAdminOrderSummary {
   currency: typeof SITE_ESSENCIAL_CURRENCY;
   status: BridgeOrderStatus;
   checkoutSlug: string;
+  customerName: string;
+  customerEmail: string;
   hintTransactionNsu?: string;
   hintSlug?: string;
   createdAt: string;
@@ -1341,7 +1344,13 @@ export class NetlifyInfinitePayBridgeService {
     };
   }
 
-  async listOrdersForAdmin(limit = 50): Promise<SafeAdminOrderSummary[]> {
+  async listOrdersForAdmin(limit = 50, requestedByEmail?: string): Promise<SafeAdminOrderSummary[]> {
+    const ownerEmail = (requestedByEmail || '').trim().toLowerCase();
+    const expectedOwner = (this.config.authorizedAdminEmail || AUTHORIZED_ADMIN_EMAIL).toLowerCase();
+    if (!ownerEmail || ownerEmail !== expectedOwner) {
+      throw new Error('OWNER_AUTH_REQUIRED');
+    }
+
     const entries = await this.store.listOrders(limit);
     const summaries: SafeAdminOrderSummary[] = [];
 
@@ -1359,6 +1368,8 @@ export class NetlifyInfinitePayBridgeService {
         currency: r.currency,
         status: r.status,
         checkoutSlug: r.checkoutSlug,
+        customerName: r.customerName,
+        customerEmail: r.customerEmail,
         ...(r.hintTransactionNsu ? { hintTransactionNsu: r.hintTransactionNsu } : {}),
         ...(r.hintSlug ? { hintSlug: r.hintSlug } : {}),
         createdAt: r.createdAt,

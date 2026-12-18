@@ -8,7 +8,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   Clock,
-  Search
+  Search,
+  Mail
 } from 'lucide-react';
 import { auth, googleProvider } from '../firebase';
 
@@ -22,6 +23,8 @@ interface SafeOrderSummary {
   currency: 'BRL';
   status: string;
   checkoutSlug: string;
+  customerName: string;
+  customerEmail: string;
   hintTransactionNsu?: string;
   hintSlug?: string;
   createdAt: string;
@@ -32,6 +35,20 @@ interface SafeOrderSummary {
   confirmedAt?: string;
   confirmedBy?: string;
   effectTriggeredCount: number;
+}
+
+function buildClientMailtoHref(email: string, orderCode: string): string | null {
+  const cleanEmail = (email || '').trim();
+  if (
+    !cleanEmail ||
+    cleanEmail.length > 160 ||
+    !/^[^\s@?#&<>'"\\/:;]+@[^\s@?#&<>'"\\/:;]+\.[^\s@?#&<>'"\\/:;]+$/.test(cleanEmail)
+  ) {
+    return null;
+  }
+  const cleanOrderCode = (orderCode || '').trim().replace(/[\r\n]/g, '').slice(0, 64);
+  const subject = encodeURIComponent(`Site Essencial - Pedido ${cleanOrderCode} - ID Criações`);
+  return `mailto:${cleanEmail}?subject=${subject}`;
 }
 
 function formatBRL(cents: number): string {
@@ -251,7 +268,7 @@ export function OwnerReconciliationPanel() {
                 Painel de Conciliação · Site Essencial
               </h1>
               <p className="text-xs text-zinc-400">
-                Acesso exclusivo do proprietário · Sem dados pessoais de clientes
+                Acesso exclusivo do proprietário · Contato privado visível apenas autenticado
               </p>
             </div>
           </div>
@@ -289,7 +306,7 @@ export function OwnerReconciliationPanel() {
             <h2 className="text-xl font-black text-white">Autenticação Obrigatória</h2>
             <p className="text-xs text-zinc-400 leading-relaxed">
               Somente <strong>{AUTHORIZED_OWNER_EMAIL}</strong> pode visualizar códigos de pedidos
-              pendentes e confirmar pagamentos após consulta oficial em{' '}
+              pendentes, contato privado do comprador e confirmar pagamentos após consulta oficial em{' '}
               <code>/payment_check</code>.
             </p>
             {authError && (
@@ -316,6 +333,11 @@ export function OwnerReconciliationPanel() {
                 <p className="text-zinc-400">
                   Confirmação exige correspondência exata: código do pedido, transação, slug e
                   valor R$ 350,00 (35000 centavos / BRL).
+                </p>
+                <p className="text-zinc-500">
+                  Privacidade: nome e e-mail salvos no pedido aparecem somente nesta listagem
+                  autenticada do proprietário (nunca em URLs, retorno ou rotas públicas). A
+                  resposta ao cliente é manual via botão abaixo.
                 </p>
               </div>
               <button
@@ -423,17 +445,25 @@ export function OwnerReconciliationPanel() {
                       txNsu: ord.hintTransactionNsu || '',
                       slug: ord.checkoutSlug || ord.hintSlug || ''
                     };
+                    const mailtoHref = buildClientMailtoHref(ord.customerEmail, ord.orderCode);
                     return (
                       <div
                         key={ord.orderCode}
                         className="rounded-xl border border-zinc-800 bg-zinc-950 p-4 space-y-3"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <div className="space-y-0.5">
-                            <span className="font-mono font-bold text-white">{ord.orderCode}</span>
-                            <span className="ml-2 rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
-                              {statusLabel(ord.status)}
-                            </span>
+                        <div className="flex flex-wrap items-start justify-between gap-2 text-xs">
+                          <div className="space-y-1">
+                            <div>
+                              <span className="font-mono font-bold text-white">{ord.orderCode}</span>
+                              <span className="ml-2 rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                                {statusLabel(ord.status)}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-zinc-200">
+                              Cliente: <strong className="text-white">{ord.customerName || '—'}</strong>
+                              {' · '}
+                              <span className="text-cyan-300">{ord.customerEmail || '—'}</span>
+                            </p>
                             <p className="text-[11px] text-zinc-400">
                               Criado em {formatDateTime(ord.createdAt)} · Atualizado em{' '}
                               {formatDateTime(ord.updatedAt)}
@@ -442,9 +472,20 @@ export function OwnerReconciliationPanel() {
                                 : ''}
                             </p>
                           </div>
-                          <span className="font-bold text-emerald-400">
-                            {formatBRL(ord.amountCents)}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            {mailtoHref && (
+                              <a
+                                href={mailtoHref}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-500/20"
+                              >
+                                <Mail size={13} />
+                                Responder cliente
+                              </a>
+                            )}
+                            <span className="font-bold text-emerald-400">
+                              {formatBRL(ord.amountCents)}
+                            </span>
+                          </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -502,26 +543,47 @@ export function OwnerReconciliationPanel() {
                 <p className="text-xs text-zinc-400">Nenhum pedido confirmado ainda.</p>
               ) : (
                 <div className="space-y-2">
-                  {confirmedOrders.map((ord) => (
-                    <div
-                      key={ord.orderCode}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-xs"
-                    >
-                      <div>
-                        <span className="font-mono font-bold text-white">{ord.orderCode}</span>
-                        <span className="ml-2 text-emerald-300">
-                          {formatBRL(ord.paidAmountCents || ord.amountCents)}
-                        </span>
-                        <p className="text-[11px] text-zinc-400">
-                          Confirmado em {formatDateTime(ord.confirmedAt)} · Transação:{' '}
-                          <span className="font-mono">{ord.confirmedTransactionNsu || '—'}</span>
-                        </p>
+                  {confirmedOrders.map((ord) => {
+                    const mailtoHref = buildClientMailtoHref(ord.customerEmail, ord.orderCode);
+                    return (
+                      <div
+                        key={ord.orderCode}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-xs"
+                      >
+                        <div className="space-y-0.5">
+                          <div>
+                            <span className="font-mono font-bold text-white">{ord.orderCode}</span>
+                            <span className="ml-2 text-emerald-300">
+                              {formatBRL(ord.paidAmountCents || ord.amountCents)}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-zinc-200">
+                            Cliente: <strong className="text-white">{ord.customerName || '—'}</strong>
+                            {' · '}
+                            <span className="text-cyan-300">{ord.customerEmail || '—'}</span>
+                          </p>
+                          <p className="text-[11px] text-zinc-400">
+                            Confirmado em {formatDateTime(ord.confirmedAt)} · Transação:{' '}
+                            <span className="font-mono">{ord.confirmedTransactionNsu || '—'}</span>
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          {mailtoHref && (
+                            <a
+                              href={mailtoHref}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/20"
+                            >
+                              <Mail size={13} />
+                              Responder cliente
+                            </a>
+                          )}
+                          <span className="text-[11px] text-zinc-400">
+                            E-mail ao comprador: manual
+                          </span>
+                        </div>
                       </div>
-                      <span className="text-[11px] text-zinc-400">
-                        E-mail ao comprador: manual
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>

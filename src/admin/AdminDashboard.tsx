@@ -27,7 +27,8 @@ import {
   AlertCircle,
   AlertTriangle,
   Clock,
-  CheckCheck
+  CheckCheck,
+  Receipt
 } from 'lucide-react';
 import { 
   SiteConfig, 
@@ -369,6 +370,18 @@ export function AdminDashboard({
                 </span>
               )}
             </button>
+
+            {(user?.email || '').trim().toLowerCase() === AUTHORIZED_ADMIN_EMAIL.toLowerCase() && (
+              <a
+                href="/painel-pedidos/"
+                className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap text-emerald-300 border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 hover:text-emerald-200"
+                title="Abrir painel de pedidos e conciliação manual"
+              >
+                <Receipt size={15} />
+                <span>Financeiro</span>
+                <ExternalLink size={12} className="ml-auto hidden md:inline opacity-80" />
+              </a>
+            )}
 
             <div className="mt-auto hidden md:block pt-3 border-t border-zinc-900 space-y-1">
               <button

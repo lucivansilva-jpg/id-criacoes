@@ -255,7 +255,7 @@ export function PrivateProposalAcceptanceModal({
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-zinc-300">E-mail Profissional:</label>
+                <label className="text-xs font-bold text-zinc-300">E-mail Profissional (obrigatório):</label>
                 <input
                   type="email"
                   placeholder="contato@empresa.com.br"
@@ -264,6 +264,9 @@ export function PrivateProposalAcceptanceModal({
                   className="w-full px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white outline-none focus:border-cyan-500"
                 />
               </div>
+              <p className="sm:col-span-2 text-[11px] text-zinc-400">
+                Sem criação de conta e sem telefone obrigatório. Nome e e-mail ficam restritos ao painel autenticado do proprietário para contato manual (sem notificação automática), nunca em URLs, retorno ou dados públicos.
+              </p>
             </div>
 
             {/* Conditional Flow: Quote Only vs Online Eligible (Site Essencial R$ 350, Landing Page R$ 800, Catálogo R$ 1.500) */}

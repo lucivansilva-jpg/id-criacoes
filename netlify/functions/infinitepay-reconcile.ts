@@ -30,7 +30,7 @@ export default async function handler(req: Request, _context: Context): Promise<
     const bridge = createRuntimeNetlifyBridgeService();
 
     if (req.method === 'GET') {
-      const orders = await bridge.listOrdersForAdmin(50);
+      const orders = await bridge.listOrdersForAdmin(50, authResult.email);
       return jsonResponse({ ok: true, orders }, 200);
     }
 
@@ -58,7 +58,16 @@ export default async function handler(req: Request, _context: Context): Promise<
     }
 
     return jsonResponse(result, 200);
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.message === 'OWNER_AUTH_REQUIRED') {
+      return jsonResponse(
+        {
+          ok: false,
+          message: 'Acesso restrito ao proprietário autenticado.'
+        },
+        403
+      );
+    }
     return jsonResponse(
       {
         ok: false,

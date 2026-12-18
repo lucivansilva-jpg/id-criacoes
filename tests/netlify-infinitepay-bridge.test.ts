@@ -322,13 +322,36 @@ test('Buyer return never confirms, webhook without signature never confirms, and
   }
   assert.equal(checkCalls, 0);
 
-  // Owner list shows codes & hints WITHOUT exposing customer name or email
-  const adminList = await service.listOrdersForAdmin(20);
+  // Unauthenticated or different-email callers MUST NOT see buyer contacts
+  await assert.rejects(
+    () => service.listOrdersForAdmin(20, undefined),
+    /OWNER_AUTH_REQUIRED/
+  );
+  await assert.rejects(
+    () => service.listOrdersForAdmin(20, ''),
+    /OWNER_AUTH_REQUIRED/
+  );
+  await assert.rejects(
+    () => service.listOrdersForAdmin(20, 'other@example.com'),
+    /OWNER_AUTH_REQUIRED/
+  );
+
+  // Public/non-owner responses MUST NOT expose buyer contact details
+  assert.equal('customerEmail' in returnHint, false);
+  assert.equal('customerName' in returnHint, false);
+  assert.equal('customerEmail' in whRes, false);
+  assert.equal('customerName' in whRes, false);
+  const readinessPublic = await service.evaluateReadiness();
+  assert.equal(JSON.stringify(readinessPublic).includes('cliente@exemplo.com.br'), false);
+  assert.equal(JSON.stringify(readinessPublic).includes('Comércio Teste Ltda'), false);
+
+  // Authenticated owner list shows codes, hints AND saved contact for manual mailto reply
+  const adminList = await service.listOrdersForAdmin(20, AUTHORIZED_ADMIN_EMAIL);
   assert.equal(adminList.length, 2);
   const listedOrder1 = adminList.find((o) => o.orderCode === order1.orderCode)!;
   assert.equal(listedOrder1.hintTransactionNsu, 'TX-HINT-111');
-  assert.equal('customerEmail' in listedOrder1, false);
-  assert.equal('customerName' in listedOrder1, false);
+  assert.equal(listedOrder1.customerEmail, 'cliente@exemplo.com.br');
+  assert.equal(listedOrder1.customerName, 'Comércio Teste Ltda');
 
   // Underpayment (34999 < 35000) and wrong slug remain rejected
   paymentCheckMode = 'underpaid';
@@ -403,5 +426,100 @@ test('Buyer return never confirms, webhook without signature never confirms, and
   if (replay.ok) {
     assert.equal(replay.alreadyConfirmed, true);
     assert.equal(replay.effectTriggeredCount, 1);
+  }
+});
+
+test('Reconcile GET handler blocks unauthenticated, different-email, and unverified callers with zero contact data, and checkout requires name and email without phone', async () => {
+  const { default: reconcileHandler } = await import('../netlify/functions/infinitepay-reconcile');
+  const prevEnv = { ...process.env };
+  const prevFetch = globalThis.fetch;
+
+  try {
+    process.env.FIREBASE_WEB_API_KEY = 'mock-firebase-key-for-test';
+
+    // 1) No login (no Authorization header) -> 401, no orders or contacts
+    const noAuthReq = new Request('https://idcriacoes.netlify.app/api/infinitepay/reconcile', {
+      method: 'GET'
+    });
+    const noAuthRes = await reconcileHandler(noAuthReq, {} as any);
+    assert.equal(noAuthRes.status, 401);
+    const noAuthBody = await noAuthRes.text();
+    assert.equal(noAuthBody.includes('orders'), false);
+    assert.equal(noAuthBody.includes('customerEmail'), false);
+
+    // 2) Logged in as another email -> 403, no orders or contacts
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          users: [{ email: 'visitante@exemplo.com.br', emailVerified: true }]
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    const otherUserReq = new Request('https://idcriacoes.netlify.app/api/infinitepay/reconcile', {
+      method: 'GET',
+      headers: { Authorization: 'Bearer fake-token-other-user' }
+    });
+    const otherUserRes = await reconcileHandler(otherUserReq, {} as any);
+    assert.equal(otherUserRes.status, 403);
+    const otherUserBody = await otherUserRes.text();
+    assert.equal(otherUserBody.includes('orders'), false);
+    assert.equal(otherUserBody.includes('customerEmail'), false);
+
+    // 3) Owner email but emailVerified === false -> 403, no orders or contacts
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          users: [{ email: AUTHORIZED_ADMIN_EMAIL, emailVerified: false }]
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    const unverifiedReq = new Request('https://idcriacoes.netlify.app/api/infinitepay/reconcile', {
+      method: 'GET',
+      headers: { Authorization: 'Bearer fake-token-unverified' }
+    });
+    const unverifiedRes = await reconcileHandler(unverifiedReq, {} as any);
+    assert.equal(unverifiedRes.status, 403);
+    const unverifiedBody = await unverifiedRes.text();
+    assert.equal(unverifiedBody.includes('orders'), false);
+    assert.equal(unverifiedBody.includes('customerEmail'), false);
+
+    // 4) Checkout enforces name + email (without requiring phone) before creating link
+    const store = new InMemoryAsyncBridgeStore({ simulatePersistent: true, healthy: true });
+    let linkCalled = false;
+    const service = new NetlifyInfinitePayBridgeService(makeReadyConfig(), store, {
+      async createLink() {
+        linkCalled = true;
+        return { url: 'https://checkout.infinitepay.io/pay/should-not-run', slug: 'should-not-run' };
+      },
+      async checkPaymentStatus() {
+        return { success: false, paid: false, amount: 0, paid_amount: 0 };
+      }
+    });
+
+    const missingName = await service.createSiteEssencialOrderAndLink({
+      serviceId: SITE_ESSENCIAL_SERVICE_ID,
+      proposalId: 'prop-noname-01',
+      idempotencyKey: 'idem-noname-01',
+      clientExpectedAmountCents: 35000,
+      customer: { name: ' ', email: 'cliente@exemplo.com.br' },
+      acceptance: makeAcceptance()
+    });
+    assert.equal(missingName.ok, false);
+    if (!missingName.ok) assert.equal(missingName.code, 'CUSTOMER_DATA_REQUIRED');
+
+    const missingEmail = await service.createSiteEssencialOrderAndLink({
+      serviceId: SITE_ESSENCIAL_SERVICE_ID,
+      proposalId: 'prop-noemail-01',
+      idempotencyKey: 'idem-noemail-01',
+      clientExpectedAmountCents: 35000,
+      customer: { name: 'Empresa Sem Email', email: 'invalido' },
+      acceptance: makeAcceptance()
+    });
+    assert.equal(missingEmail.ok, false);
+    if (!missingEmail.ok) assert.equal(missingEmail.code, 'CUSTOMER_DATA_REQUIRED');
+    assert.equal(linkCalled, false);
+  } finally {
+    globalThis.fetch = prevFetch;
+    process.env = prevEnv;
   }
 });
