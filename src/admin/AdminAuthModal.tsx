@@ -19,11 +19,27 @@ interface AdminAuthModalProps {
   onLoginSuccess: (user: AdminUser) => void;
 }
 
+function isStudioExpressRuntime(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname.toLowerCase();
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '0.0.0.0' ||
+    host.startsWith('ais-dev-') ||
+    host.startsWith('ais-pre-') ||
+    host.endsWith('.run.app')
+  );
+}
+
 export function AdminAuthModal({ isOpen, onClose, onLoginSuccess }: AdminAuthModalProps) {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [passwordLoginAvailable, setPasswordLoginAvailable] = useState<boolean>(() =>
+    isStudioExpressRuntime()
+  );
 
   const passwordInputRef = useRef<HTMLInputElement>(null);
 
@@ -51,27 +67,42 @@ export function AdminAuthModal({ isOpen, onClose, onLoginSuccess }: AdminAuthMod
       // Retrieve verified Firebase ID Token
       const idToken = await fbUser.getIdToken();
 
-      // Validate with server
+      // Validate with server using real Firebase ID token
       const res = await fetch('/api/admin/verify-firebase', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify({ idToken }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
-      if (!res.ok || !data.success) {
+      if (!res.ok || !data.success || !data.user) {
         await signOut(auth);
         setIsLoading(false);
         setErrorMsg(data.error || 'Acesso negado pelo servidor.');
         return;
       }
 
-      saveAdminSession(data.user);
-      setSuccessMsg(`Bem-vindo, ${data.user.name}!`);
+      const verifiedUser: AdminUser = {
+        email: data.user.email,
+        name: data.user.name || 'Lucivan Silva',
+        avatarUrl: data.user.avatarUrl || '',
+        authenticatedAt: data.user.authenticatedAt || new Date().toISOString(),
+        token: typeof data.user.token === 'string' ? data.user.token : '',
+      };
+
+      // In Studio (Express), preserve existing local session; on Netlify, do not persist fake tokens
+      if (verifiedUser.token) {
+        saveAdminSession(verifiedUser);
+      }
+
+      setSuccessMsg(`Bem-vindo, ${verifiedUser.name}!`);
       setTimeout(() => {
         setIsLoading(false);
-        onLoginSuccess(data.user);
+        onLoginSuccess(verifiedUser);
       }, 500);
     } catch (err: any) {
       setIsLoading(false);
@@ -106,7 +137,16 @@ export function AdminAuthModal({ isOpen, onClose, onLoginSuccess }: AdminAuthMod
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+
+      if (res.status === 404 || !data) {
+        setPasswordLoginAvailable(false);
+        setIsLoading(false);
+        setErrorMsg(
+          `Use o botão “Entrar com Google” com a conta cadastrada (${AUTHORIZED_ADMIN_EMAIL}).`
+        );
+        return;
+      }
 
       if (!res.ok || !data.success) {
         setIsLoading(false);
@@ -215,42 +255,52 @@ export function AdminAuthModal({ isOpen, onClose, onLoginSuccess }: AdminAuthMod
           )}
         </button>
 
-        {/* Minimal Divider */}
-        <div className="relative my-4">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-zinc-800" />
-          </div>
-          <div className="relative flex justify-center text-[11px] text-zinc-500 uppercase">
-            <span className="bg-zinc-950 px-2 font-medium">ou com senha</span>
-          </div>
-        </div>
+        {passwordLoginAvailable ? (
+          <>
+            {/* Minimal Divider */}
+            <div className="relative my-4">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-zinc-800" />
+              </div>
+              <div className="relative flex justify-center text-[11px] text-zinc-500 uppercase">
+                <span className="bg-zinc-950 px-2 font-medium">ou com senha</span>
+              </div>
+            </div>
 
-        {/* Password Form */}
-        <form onSubmit={handlePasswordSubmit} className="space-y-3">
-          <input
-            ref={passwordInputRef}
-            type="password"
-            placeholder="Senha de acesso..."
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-3.5 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-white placeholder:text-zinc-600 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 outline-none transition-all"
-          />
+            {/* Password Form (Studio Express only) */}
+            <form onSubmit={handlePasswordSubmit} className="space-y-3">
+              <input
+                ref={passwordInputRef}
+                type="password"
+                placeholder="Senha de acesso..."
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-white placeholder:text-zinc-600 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 outline-none transition-all"
+              />
 
-          <button
-            type="submit"
-            disabled={isLoading || !password}
-            className="w-full py-2.5 bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 disabled:cursor-not-allowed text-zinc-950 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(34,211,238,0.2)]"
-          >
-            {isLoading ? (
-              <Loader2 size={16} className="animate-spin text-zinc-950" />
-            ) : (
-              <>
-                <span>Entrar no Painel</span>
-                <ArrowRight size={14} />
-              </>
-            )}
-          </button>
-        </form>
+              <button
+                type="submit"
+                disabled={isLoading || !password}
+                className="w-full py-2.5 bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 disabled:cursor-not-allowed text-zinc-950 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(34,211,238,0.2)]"
+              >
+                {isLoading ? (
+                  <Loader2 size={16} className="animate-spin text-zinc-950" />
+                ) : (
+                  <>
+                    <span>Entrar no Painel</span>
+                    <ArrowRight size={14} />
+                  </>
+                )}
+              </button>
+            </form>
+          </>
+        ) : (
+          <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900/70 px-3.5 py-3 text-center text-[11px] text-zinc-400 leading-relaxed">
+            Para acessar o painel na web, entre usando o botão{' '}
+            <strong className="text-zinc-200">Entrar com Google</strong> com a conta cadastrada{' '}
+            <span className="font-mono text-cyan-300">{AUTHORIZED_ADMIN_EMAIL}</span>.
+          </div>
+        )}
 
         {/* Discreet Footer */}
         <p className="mt-4 text-center text-[10px] text-zinc-600">

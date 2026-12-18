@@ -523,3 +523,165 @@ test('Reconcile GET handler blocks unauthenticated, different-email, and unverif
     process.env = prevEnv;
   }
 });
+
+test('admin-verify-firebase Netlify Function enforces verified owner token without fake tokens or bypasses', async () => {
+  const { default: verifyAdminHandler } = await import('../netlify/functions/admin-verify-firebase');
+  const prevEnv = { ...process.env };
+  const prevFetch = globalThis.fetch;
+
+  try {
+    process.env.FIREBASE_WEB_API_KEY = 'mock-firebase-key-for-test';
+
+    // 0) Wrong method -> 405
+    const getRes = await verifyAdminHandler(
+      new Request('https://idcriacoes.netlify.app/api/admin/verify-firebase', { method: 'GET' }),
+      {} as any
+    );
+    assert.equal(getRes.status, 405);
+
+    // 1) Missing token (no header, no body) -> 401
+    const noTokenRes = await verifyAdminHandler(
+      new Request('https://idcriacoes.netlify.app/api/admin/verify-firebase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      }),
+      {} as any
+    );
+    assert.equal(noTokenRes.status, 401);
+    const noTokenData = (await noTokenRes.json()) as { success?: boolean };
+    assert.equal(noTokenData.success, false);
+
+    // 2) Body with email/password bypass attempt without token -> 401
+    const bypassRes = await verifyAdminHandler(
+      new Request('https://idcriacoes.netlify.app/api/admin/verify-firebase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: AUTHORIZED_ADMIN_EMAIL, password: 'fake' })
+      }),
+      {} as any
+    );
+    assert.equal(bypassRes.status, 401);
+
+    // 3) Invalid/expired token -> 401
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ error: { message: 'INVALID_ID_TOKEN' } }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    const invalidRes = await verifyAdminHandler(
+      new Request('https://idcriacoes.netlify.app/api/admin/verify-firebase', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer expired-token' }
+      }),
+      {} as any
+    );
+    assert.equal(invalidRes.status, 401);
+
+    // 4) Different email -> 403
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          users: [{ email: 'outra.conta@exemplo.com.br', emailVerified: true, displayName: 'Outro' }]
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    const otherRes = await verifyAdminHandler(
+      new Request('https://idcriacoes.netlify.app/api/admin/verify-firebase', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer token-other' }
+      }),
+      {} as any
+    );
+    assert.equal(otherRes.status, 403);
+    const otherData = (await otherRes.json()) as { success?: boolean };
+    assert.equal(otherData.success, false);
+
+    // 5) Owner email but emailVerified === false -> 403
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          users: [{ email: AUTHORIZED_ADMIN_EMAIL, emailVerified: false }]
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    const unverifiedRes = await verifyAdminHandler(
+      new Request('https://idcriacoes.netlify.app/api/admin/verify-firebase', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer token-unverified' }
+      }),
+      {} as any
+    );
+    assert.equal(unverifiedRes.status, 403);
+
+    // 6) Verified owner via Bearer header -> 200, no fake token returned, unsafe photoUrl stripped
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          users: [
+            {
+              email: AUTHORIZED_ADMIN_EMAIL,
+              emailVerified: true,
+              displayName: 'Lucivan Silva',
+              photoUrl: 'javascript:alert(1)'
+            }
+          ]
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    const okRes = await verifyAdminHandler(
+      new Request('https://idcriacoes.netlify.app/api/admin/verify-firebase', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer valid-owner-id-token' }
+      }),
+      {} as any
+    );
+    assert.equal(okRes.status, 200);
+    const okData = (await okRes.json()) as {
+      success: boolean;
+      verified: boolean;
+      user: Record<string, unknown>;
+    };
+    assert.equal(okData.success, true);
+    assert.equal(okData.verified, true);
+    assert.equal(okData.user.email, AUTHORIZED_ADMIN_EMAIL);
+    assert.equal(okData.user.name, 'Lucivan Silva');
+    assert.equal(okData.user.avatarUrl, '');
+    assert.equal('token' in okData.user, false);
+
+    // 7) Verified owner via JSON body { idToken } (fallback compat) -> 200
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          users: [
+            {
+              email: AUTHORIZED_ADMIN_EMAIL,
+              emailVerified: true,
+              displayName: 'Lucivan Silva',
+              photoUrl: 'https://lh3.googleusercontent.com/photo.jpg'
+            }
+          ]
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    const bodyOkRes = await verifyAdminHandler(
+      new Request('https://idcriacoes.netlify.app/api/admin/verify-firebase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: 'valid-owner-body-token' })
+      }),
+      {} as any
+    );
+    assert.equal(bodyOkRes.status, 200);
+    const bodyOkData = (await bodyOkRes.json()) as {
+      success: boolean;
+      user: Record<string, unknown>;
+    };
+    assert.equal(bodyOkData.success, true);
+    assert.equal(bodyOkData.user.avatarUrl, 'https://lh3.googleusercontent.com/photo.jpg');
+    assert.equal('token' in bodyOkData.user, false);
+  } finally {
+    globalThis.fetch = prevFetch;
+    process.env = prevEnv;
+  }
+});

@@ -488,7 +488,10 @@ export class LiveInfinitePayBridgeTransport implements BridgeTransport {
 export async function verifyAdminFirebaseToken(
   authHeader: string | null | undefined,
   config: NetlifyBridgeConfig
-): Promise<{ ok: true; email: string } | { ok: false; statusCode: number; message: string }> {
+): Promise<
+  | { ok: true; email: string; displayName?: string; photoUrl?: string }
+  | { ok: false; statusCode: number; message: string }
+> {
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return { ok: false, statusCode: 401, message: 'Token de autenticação ausente.' };
   }
@@ -515,7 +518,12 @@ export async function verifyAdminFirebaseToken(
     );
 
     const fbData = (await fbRes.json().catch(() => ({}))) as {
-      users?: Array<{ email?: string; emailVerified?: boolean }>;
+      users?: Array<{
+        email?: string;
+        emailVerified?: boolean;
+        displayName?: string;
+        photoUrl?: string;
+      }>;
     };
 
     const user = fbData.users?.[0];
@@ -534,7 +542,16 @@ export async function verifyAdminFirebaseToken(
       };
     }
 
-    return { ok: true, email: normalizedEmail };
+    return {
+      ok: true,
+      email: normalizedEmail,
+      ...(typeof user.displayName === 'string' && user.displayName.trim()
+        ? { displayName: user.displayName.trim() }
+        : {}),
+      ...(typeof user.photoUrl === 'string' && user.photoUrl.trim()
+        ? { photoUrl: user.photoUrl.trim() }
+        : {})
+    };
   } catch {
     return { ok: false, statusCode: 502, message: 'Falha ao verificar autenticação administrativa.' };
   }

@@ -37,6 +37,12 @@
   force = true
 
 [[redirects]]
+  from = "/api/admin/verify-firebase"
+  to = "/.netlify/functions/admin-verify-firebase"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/painel-pedidos"
   to = "/painel-pedidos.html"
   status = 200
