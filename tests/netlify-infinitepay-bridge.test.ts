@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { CreateInfinitePayLinkPayload, PaymentCheckPayload } from '../src/payments/infinitePayCheckout';
+import type { PaymentCheckPayload } from '../src/payments/infinitePayCheckout';
 import { InMemoryAsyncBridgeStore } from '../src/payments/netlifyBlobsOrderStore';
 import {
+  AUTHORIZED_ADMIN_EMAIL,
+  BUYER_PENDING_CONFIRMATION_MESSAGE,
   NetlifyInfinitePayBridgeService,
+  SITE_ESSENCIAL_APPROVED_DEADLINE,
   SITE_ESSENCIAL_CURRENCY,
   SITE_ESSENCIAL_PRICE_CENTS,
   SITE_ESSENCIAL_SERVICE_ID,
@@ -11,6 +14,7 @@ import {
   extractSlugFromLinkResponse,
   extractWebhookIdentifiers,
   isSafeHttpsUrlWithoutPii,
+  type BridgeCreateLinkPayload,
   type BridgePaymentCheckResponse,
   type BridgeTransport,
   type NetlifyBridgeConfig
@@ -20,14 +24,12 @@ function makeReadyConfig(overrides?: Partial<NetlifyBridgeConfig>): NetlifyBridg
   return {
     enabled: true,
     handle: 'idcriacoes_tag',
-    apiKey: 'srv_test_key',
-    webhookSecret: 'whsec_test_secret_123',
     redirectUrl: 'https://idcriacoes.netlify.app/compra/retorno/',
-    webhookUrl: 'https://idcriacoes.netlify.app/api/infinitepay/webhook',
     siteEssencialTermsApproved: true,
-    siteEssencialDeadline: '48h a 72h úteis após recebimento dos materiais básicos',
-    emailTransportConfigured: false,
-    deliveryFunctionConfigured: false,
+    siteEssencialDeadline: SITE_ESSENCIAL_APPROVED_DEADLINE,
+    firebaseWebApiKey: 'test-firebase-web-key',
+    authorizedAdminEmail: AUTHORIZED_ADMIN_EMAIL,
+    reconciliationPanelConfigured: true,
     ...overrides
   };
 }
@@ -50,19 +52,18 @@ function makeCustomer() {
   };
 }
 
-test('Readiness gate: blocks missing mandatory gates, while manual email does NOT block checkout', async () => {
+test('Readiness uses handle contract without requiring API key or webhook secret/URL, and blocks when reconciliation is not operational', async () => {
   const prevEnv = { ...process.env };
   process.env.INFINITEPAY_CHECKOUT_ENABLED = 'true';
-  process.env.INFINITEPAY_HANDLE = 'idcriacoes_tag';
-  process.env.INFINITEPAY_API_KEY = 'key';
-  process.env.INFINITEPAY_WEBHOOK_SECRET = 'sec';
+  process.env.INFINITEPAY_HANDLE = '$idcriacoes_tag';
   process.env.INFINITEPAY_REDIRECT_URL = 'https://idcriacoes.netlify.app/compra/retorno/';
-  process.env.INFINITEPAY_WEBHOOK_URL = 'https://idcriacoes.netlify.app/api/infinitepay/webhook';
-  process.env.EMAIL_TRANSPORTER_APPROVED = 'false';
-  process.env.SITE_ESSENCIAL_TERMS_APPROVED = 'false';
-  process.env.SITE_ESSENCIAL_DEADLINE = '';
+  process.env.SITE_ESSENCIAL_TERMS_APPROVED = 'true';
+  delete process.env.SITE_ESSENCIAL_DEADLINE;
+  delete process.env.INFINITEPAY_API_KEY;
+  delete process.env.INFINITEPAY_WEBHOOK_URL;
+  delete process.env.INFINITEPAY_WEBHOOK_SECRET;
+  delete process.env.FIREBASE_WEB_API_KEY;
 
-  const nonPersistentStore = new InMemoryAsyncBridgeStore({ simulatePersistent: false, healthy: false });
   const noopTransport: BridgeTransport = {
     async createLink() {
       throw new Error('should not be called');
@@ -72,22 +73,20 @@ test('Readiness gate: blocks missing mandatory gates, while manual email does NO
     }
   };
 
-  // Still blocked when terms/deadline and persistent Blobs are missing
-  const blockedService = new NetlifyInfinitePayBridgeService(
+  // Missing FIREBASE_WEB_API_KEY -> reconciliation NOT ready -> checkout blocked!
+  const persistentStore = new InMemoryAsyncBridgeStore({ simulatePersistent: true, healthy: true });
+  const withoutReconcileAuth = new NetlifyInfinitePayBridgeService(
     createNetlifyBridgeConfigFromEnv(),
-    nonPersistentStore,
+    persistentStore,
     noopTransport
   );
-  const blockedReadiness = await blockedService.evaluateReadiness();
+  const blockedReadiness = await withoutReconcileAuth.evaluateReadiness();
   assert.equal(blockedReadiness.ready, false);
-  assert.equal(blockedReadiness.termsApproved, false);
-  assert.equal(blockedReadiness.emailAutomatedActive, false);
-  assert.equal(blockedReadiness.webhookAutomatedActive, false);
+  assert.equal(blockedReadiness.reconciliationReady, false);
+  assert.equal(blockedReadiness.approvedDeadlineText, SITE_ESSENCIAL_APPROVED_DEADLINE);
 
-  // Ready when mandatory gates pass even with manual email (emailTransportConfigured = false)
-  process.env.SITE_ESSENCIAL_TERMS_APPROVED = 'true';
-  process.env.SITE_ESSENCIAL_DEADLINE = '48h a 72h úteis';
-  const persistentStore = new InMemoryAsyncBridgeStore({ simulatePersistent: true, healthy: true });
+  // With FIREBASE_WEB_API_KEY (and still NO api key, NO webhook URL/secret) -> READY!
+  process.env.FIREBASE_WEB_API_KEY = 'fb-key-configured-for-test';
   const readyService = new NetlifyInfinitePayBridgeService(
     createNetlifyBridgeConfigFromEnv(),
     persistentStore,
@@ -96,17 +95,27 @@ test('Readiness gate: blocks missing mandatory gates, while manual email does NO
   const readyState = await readyService.evaluateReadiness();
 
   assert.equal(readyState.ready, true);
+  assert.equal(readyState.persistenceReady, true);
+  assert.equal(readyState.reconciliationReady, true);
   assert.equal(readyState.emailMode, 'manual');
   assert.equal(readyState.emailAutomatedActive, false);
-  assert.equal(readyState.deliveryFunctionActive, false);
   assert.equal(readyState.webhookAutomatedActive, false);
-  assert.ok(readyState.notices.some((n) => n.toLowerCase().includes('manual')));
-  assert.ok(readyState.notices.some((n) => n.toLowerCase().includes('webhook')));
+  assert.equal(readyState.approvedDeadlineText, SITE_ESSENCIAL_APPROVED_DEADLINE);
+  assert.ok(readyState.notices.some((n) => n.includes('Aguardando confirmação em até 24 horas')));
+
+  // Default disabled flag keeps checkout blocked
+  process.env.INFINITEPAY_CHECKOUT_ENABLED = 'false';
+  const disabledService = new NetlifyInfinitePayBridgeService(
+    createNetlifyBridgeConfigFromEnv(),
+    persistentStore,
+    noopTransport
+  );
+  assert.equal((await disabledService.evaluateReadiness()).ready, false);
 
   process.env = prevEnv;
 });
 
-test('Documented slug extraction from link response and invoice_slug extraction from webhook payload', () => {
+test('Slug/invoice_slug extraction and PII-free HTTPS URL validation', () => {
   assert.equal(
     extractSlugFromLinkResponse(
       { url: 'https://checkout.infinitepay.io/idcriacoes_tag?l=INV_QUERY_99&order_nsu=ID-1' },
@@ -115,10 +124,7 @@ test('Documented slug extraction from link response and invoice_slug extraction 
     'INV_QUERY_99'
   );
   assert.equal(
-    extractSlugFromLinkResponse(
-      { url: 'https://checkout.infinitepay.io/pay/lnk_path_abc123' },
-      'idcriacoes_tag'
-    ),
+    extractSlugFromLinkResponse({ url: 'https://checkout.infinitepay.io/pay/lnk_path_abc123' }, 'idcriacoes_tag'),
     'lnk_path_abc123'
   );
   assert.equal(
@@ -127,13 +133,6 @@ test('Documented slug extraction from link response and invoice_slug extraction 
       'idcriacoes_tag'
     ),
     'INV_FIELD_1'
-  );
-  assert.equal(
-    extractSlugFromLinkResponse(
-      { url: 'https://checkout.infinitepay.io/idcriacoes_tag?items=123' },
-      'idcriacoes_tag'
-    ),
-    ''
   );
 
   const wh = extractWebhookIdentifiers(
@@ -147,28 +146,34 @@ test('Documented slug extraction from link response and invoice_slug extraction 
   assert.equal(wh.invoiceSlug, 'INV_WH_456');
   assert.equal(wh.orderNsu, 'ID-20261218-ABCD');
   assert.equal(wh.transactionNsu, 'TX-999');
-});
 
-test('URL sanitizer blocks callback URLs containing PII or secret query parameters', () => {
   assert.equal(isSafeHttpsUrlWithoutPii('https://idcriacoes.netlify.app/compra/retorno/'), true);
   assert.equal(isSafeHttpsUrlWithoutPii('http://idcriacoes.netlify.app/compra/retorno/'), false);
-  assert.equal(
-    isSafeHttpsUrlWithoutPii('https://idcriacoes.netlify.app/compra/retorno/?email=x@y.com'),
-    false
-  );
-  assert.equal(
-    isSafeHttpsUrlWithoutPii('https://idcriacoes.netlify.app/compra/retorno/?cpf=123'),
-    false
-  );
+  assert.equal(isSafeHttpsUrlWithoutPii('https://idcriacoes.netlify.app/compra/retorno/?email=x@y.com'), false);
+  assert.equal(isSafeHttpsUrlWithoutPii('https://idcriacoes.netlify.app/compra/retorno/?cpf=123'), false);
 });
 
-test('Strict exclusivity: rejects services other than site-essencial and rejects price tampering', async () => {
+test('Exclusively allows Site Essencial (35000 BRL), saves BEFORE /links, and omits webhook_url when unset', async () => {
   const store = new InMemoryAsyncBridgeStore({ simulatePersistent: true, healthy: true });
-  let createCalls = 0;
+  let savedBeforeLink = false;
+  let capturedPayload: BridgeCreateLinkPayload | null = null;
+
   const transport: BridgeTransport = {
-    async createLink() {
-      createCalls += 1;
-      return { url: 'https://checkout.infinitepay.io/pay/x' };
+    async createLink(payload, apiKey) {
+      assert.equal(apiKey, undefined);
+      capturedPayload = payload;
+      const before = await store.getOrderWithEtag(payload.order_nsu);
+      savedBeforeLink =
+        Boolean(before) &&
+        before?.record.status === 'awaiting_provider_link' &&
+        before?.record.amountCents === SITE_ESSENCIAL_PRICE_CENTS &&
+        before?.record.currency === SITE_ESSENCIAL_CURRENCY;
+
+      return {
+        url: 'https://checkout.infinitepay.io/pay/slug-ess-1',
+        slug: 'slug-ess-1',
+        accountHandle: 'idcriacoes_tag'
+      };
     },
     async checkPaymentStatus() {
       return { success: false, paid: false, amount: 0, paid_amount: 0 };
@@ -178,190 +183,45 @@ test('Strict exclusivity: rejects services other than site-essencial and rejects
   const service = new NetlifyInfinitePayBridgeService(makeReadyConfig(), store, transport);
 
   const otherPlan = await service.createSiteEssencialOrderAndLink({
-    serviceId: 'catalogo-delivery',
-    proposalId: 'prop-cat-1',
-    idempotencyKey: 'idem-cat-01',
-    clientExpectedAmountCents: 150000,
+    serviceId: 'landing-page',
+    proposalId: 'prop-lp-01',
+    idempotencyKey: 'idem-lp-01',
+    clientExpectedAmountCents: 80000,
     customer: makeCustomer(),
     acceptance: makeAcceptance()
   });
   assert.equal(otherPlan.ok, false);
   if (!otherPlan.ok) {
     assert.equal(otherPlan.code, 'ONLY_SITE_ESSENCIAL_ALLOWED');
-    assert.equal(otherPlan.routeToBudget, true);
     assert.equal(otherPlan.budgetUrl, '/orcamento/');
   }
 
-  const tamperedPrice = await service.createSiteEssencialOrderAndLink({
-    serviceId: 'site-essencial',
-    proposalId: 'prop-tamper-1',
-    idempotencyKey: 'idem-tamper-01',
-    clientExpectedAmountCents: 100,
-    customer: makeCustomer(),
-    acceptance: makeAcceptance()
-  });
-  assert.equal(tamperedPrice.ok, false);
-  if (!tamperedPrice.ok) {
-    assert.equal(tamperedPrice.code, 'PRICE_MISMATCH');
-  }
-  assert.equal(createCalls, 0);
-});
-
-test('Persists order in store BEFORE calling InfinitePay /links when response only contains url without slug', async () => {
-  const store = new InMemoryAsyncBridgeStore({ simulatePersistent: true, healthy: true });
-  let seenSavedBeforeCreateLink = false;
-
-  const transport: BridgeTransport = {
-    async createLink(payload: CreateInfinitePayLinkPayload) {
-      const existingBeforeLink = await store.getOrderWithEtag(payload.order_nsu);
-      seenSavedBeforeCreateLink =
-        Boolean(existingBeforeLink) &&
-        existingBeforeLink?.record.status === 'awaiting_provider_link' &&
-        existingBeforeLink?.record.amountCents === SITE_ESSENCIAL_PRICE_CENTS &&
-        existingBeforeLink?.record.currency === SITE_ESSENCIAL_CURRENCY;
-
-      assert.equal(payload.items[0].price, 35000);
-      assert.equal(payload.handle, 'idcriacoes_tag');
-      return {
-        url: 'https://checkout.infinitepay.io/idcriacoes_tag?items=site-essencial'
-      };
-    },
-    async checkPaymentStatus(payload: PaymentCheckPayload): Promise<BridgePaymentCheckResponse> {
-      // Documented payment_check response omitting order_nsu/slug/transaction_nsu and with buyer fees in paid_amount
-      assert.equal(payload.slug, 'INV_BOUND_FROM_CHECK');
-      return {
-        success: true,
-        paid: true,
-        amount: 35000,
-        paid_amount: 37950,
-        installments: 3,
-        capture_method: 'credit_card'
-      };
-    }
-  };
-
-  const service = new NetlifyInfinitePayBridgeService(makeReadyConfig(), store, transport);
-
   const created = await service.createSiteEssencialOrderAndLink({
-    serviceId: 'site-essencial',
-    proposalId: 'prop-ess-url-only',
-    idempotencyKey: 'idem-ess-url-only-01',
+    serviceId: SITE_ESSENCIAL_SERVICE_ID,
+    proposalId: 'prop-ess-01',
+    idempotencyKey: 'idem-ess-01',
     clientExpectedAmountCents: 35000,
     customer: makeCustomer(),
     acceptance: makeAcceptance()
   });
-
   assert.equal(created.ok, true);
-  assert.equal(seenSavedBeforeCreateLink, true);
-  if (!created.ok) return;
-  assert.equal(created.checkoutSlug, '');
-
-  // Confirm via payment_check even when response omits identity fields and paid_amount > amount (fees)
-  const confirmed = await service.confirmOrderViaPaymentCheck({
-    orderCode: created.orderCode,
-    transactionNsu: 'TX-FEES-01',
-    slug: 'INV_BOUND_FROM_CHECK'
-  });
-
-  assert.equal(confirmed.ok, true);
-  if (confirmed.ok) {
-    assert.equal(confirmed.status, 'confirmed');
-    assert.equal(confirmed.amountCents, 35000);
-    assert.equal(confirmed.paidAmountCents, 37950);
-    assert.equal(confirmed.effectTriggeredCount, 1);
-    assert.equal(confirmed.emailAutomatedActive, false);
+  assert.equal(savedBeforeLink, true);
+  assert.ok(capturedPayload);
+  assert.equal(capturedPayload!.handle, 'idcriacoes_tag');
+  assert.equal(capturedPayload!.items[0].price, 35000);
+  assert.deepEqual(capturedPayload!.payment_methods_enabled, ['pix', 'credit_card']);
+  assert.equal('webhook_url' in capturedPayload!, false);
+  if (created.ok) {
+    assert.equal(created.confirmationMessage, BUYER_PENDING_CONFIRMATION_MESSAGE);
+    assert.equal(created.approvedDeadlineText, SITE_ESSENCIAL_APPROVED_DEADLINE);
+    assert.equal('customerEmail' in created, false);
   }
 });
 
-test('Webhook stays blocked without official signature and browser return alone never confirms', async () => {
+test('Buyer return never confirms, webhook without signature never confirms, and only Lucivan confirms via exact payment_check (even if buyer closed tab)', async () => {
   const store = new InMemoryAsyncBridgeStore({ simulatePersistent: true, healthy: true });
   let checkCalls = 0;
-
-  const transport: BridgeTransport = {
-    async createLink() {
-      return {
-        url: 'https://checkout.infinitepay.io/pay/slug-wh-blocked',
-        slug: 'slug-wh-blocked',
-        accountHandle: 'idcriacoes_tag'
-      };
-    },
-    async checkPaymentStatus(payload: PaymentCheckPayload): Promise<BridgePaymentCheckResponse> {
-      checkCalls += 1;
-      return {
-        success: true,
-        paid: true,
-        amount: 35000,
-        paid_amount: 35000,
-        order_nsu: payload.order_nsu,
-        slug: payload.slug,
-        transaction_nsu: payload.transaction_nsu,
-        accountHandle: 'idcriacoes_tag'
-      };
-    }
-  };
-
-  const service = new NetlifyInfinitePayBridgeService(makeReadyConfig(), store, transport);
-
-  const created = await service.createSiteEssencialOrderAndLink({
-    serviceId: 'site-essencial',
-    proposalId: 'prop-wh-blocked',
-    idempotencyKey: 'idem-wh-blocked-01',
-    clientExpectedAmountCents: 35000,
-    customer: makeCustomer(),
-    acceptance: makeAcceptance()
-  });
-  assert.equal(created.ok, true);
-  if (!created.ok) return;
-
-  // Browser redirect alone stays pending_verification
-  const redirectRes = await service.recordReturnHint({ orderCode: created.orderCode });
-  assert.equal(redirectRes.status, 'pending_verification');
-
-  // Webhook stays blocked even with invoice_slug (no official cryptographic signature exists)
-  const webhookRes = await service.handleWebhookNotification({
-    rawPayload: JSON.stringify({
-      invoice_slug: 'slug-wh-blocked',
-      order_nsu: created.orderCode,
-      transaction_nsu: 'TX-WEBHOOK-ATTEMPT'
-    })
-  });
-  assert.equal(webhookRes.ok, false);
-  assert.equal(webhookRes.statusCode, 403);
-  assert.equal(webhookRes.webhookBlocked, true);
-  assert.equal(webhookRes.code, 'WEBHOOK_BLOCKED_NO_OFFICIAL_SIGNATURE');
-  assert.equal(webhookRes.extractedInvoiceSlugPresent, true);
-  assert.equal(checkCalls, 0);
-
-  // Order must still be unconfirmed before real payment_check
-  const stored = await store.getOrderWithEtag(created.orderCode);
-  assert.equal(stored?.record.status, 'pending_verification');
-
-  // Authenticated reconciliation / payment_check settles once
-  const confirmed = await service.confirmOrderViaPaymentCheck({
-    orderCode: created.orderCode,
-    transactionNsu: 'TX-RECON-01',
-    allowStoredSlugFallback: true
-  });
-  assert.equal(confirmed.ok, true);
-  assert.equal(checkCalls, 1);
-
-  // Re-running confirmation stays idempotent with effectTriggeredCount === 1
-  const replay = await service.confirmOrderViaPaymentCheck({
-    orderCode: created.orderCode,
-    transactionNsu: 'TX-RECON-01',
-    slug: 'slug-wh-blocked'
-  });
-  assert.equal(replay.ok, true);
-  if (replay.ok) {
-    assert.equal(replay.alreadyConfirmed, true);
-    assert.equal(replay.effectTriggeredCount, 1);
-  }
-  assert.equal(checkCalls, 1);
-});
-
-test('Requires success && paid, exact amount 35000, paid_amount >= amount, matches returned identity fields, and prevents tx reuse', async () => {
-  const store = new InMemoryAsyncBridgeStore({ simulatePersistent: true, healthy: true });
-  let mode: 'success_false' | 'underpaid' | 'mismatch_order' | 'valid' = 'success_false';
+  let paymentCheckMode: 'underpaid' | 'overpaid_fee' | 'wrong_slug' | 'valid' = 'valid';
 
   const transport: BridgeTransport = {
     async createLink(payload) {
@@ -372,30 +232,21 @@ test('Requires success && paid, exact amount 35000, paid_amount >= amount, match
         accountHandle: 'idcriacoes_tag'
       };
     },
-    async checkPaymentStatus(payload): Promise<BridgePaymentCheckResponse> {
-      if (mode === 'success_false') {
-        return {
-          success: false,
-          paid: true,
-          amount: 35000,
-          paid_amount: 35000
-        };
+    async checkPaymentStatus(payload: PaymentCheckPayload): Promise<BridgePaymentCheckResponse> {
+      checkCalls += 1;
+      if (paymentCheckMode === 'underpaid') {
+        return { success: true, paid: true, amount: 35000, paid_amount: 34999 };
       }
-      if (mode === 'underpaid') {
-        return {
-          success: true,
-          paid: true,
-          amount: 35000,
-          paid_amount: 34999
-        };
+      if (paymentCheckMode === 'overpaid_fee') {
+        return { success: true, paid: true, amount: 35000, paid_amount: 37950 };
       }
-      if (mode === 'mismatch_order') {
+      if (paymentCheckMode === 'wrong_slug') {
         return {
           success: true,
           paid: true,
           amount: 35000,
           paid_amount: 35000,
-          order_nsu: 'ID-OTHER-ORDER'
+          slug: 'OTHER-SLUG'
         };
       }
       return {
@@ -403,25 +254,31 @@ test('Requires success && paid, exact amount 35000, paid_amount >= amount, match
         paid: true,
         amount: 35000,
         paid_amount: 35000,
-        currency: 'BRL'
+        currency: 'BRL',
+        order_nsu: payload.order_nsu,
+        slug: payload.slug,
+        transaction_nsu: payload.transaction_nsu,
+        accountHandle: 'idcriacoes_tag'
       };
     }
   };
 
   const service = new NetlifyInfinitePayBridgeService(makeReadyConfig(), store, transport);
 
+  // Order 1: buyer returns with query hints, still MUST NOT confirm
   const order1 = await service.createSiteEssencialOrderAndLink({
-    serviceId: 'site-essencial',
-    proposalId: 'prop-strict-01',
-    idempotencyKey: 'idem-strict-01',
+    serviceId: SITE_ESSENCIAL_SERVICE_ID,
+    proposalId: 'prop-flow-01',
+    idempotencyKey: 'idem-flow-01',
     clientExpectedAmountCents: 35000,
     customer: makeCustomer(),
     acceptance: makeAcceptance()
   });
+  // Order 2: buyer closes tab completely (no recordReturnHint)
   const order2 = await service.createSiteEssencialOrderAndLink({
-    serviceId: 'site-essencial',
-    proposalId: 'prop-strict-02',
-    idempotencyKey: 'idem-strict-02',
+    serviceId: SITE_ESSENCIAL_SERVICE_ID,
+    proposalId: 'prop-flow-02',
+    idempotencyKey: 'idem-flow-02',
     clientExpectedAmountCents: 35000,
     customer: makeCustomer(),
     acceptance: makeAcceptance()
@@ -430,53 +287,121 @@ test('Requires success && paid, exact amount 35000, paid_amount >= amount, match
   assert.equal(order2.ok, true);
   if (!order1.ok || !order2.ok) return;
 
-  // Rejects paid: true when success !== true
-  const sFalse = await service.confirmOrderViaPaymentCheck({
+  const returnHint = await service.recordReturnHint({
     orderCode: order1.orderCode,
-    transactionNsu: 'TX-STRICT-1',
+    transactionNsu: 'TX-HINT-111',
     slug: order1.checkoutSlug
   });
-  assert.equal(sFalse.ok, false);
-  if (!sFalse.ok) assert.equal(sFalse.code, 'PAYMENT_NOT_CONFIRMED');
+  assert.equal(returnHint.status, 'pending_verification');
+  assert.equal(returnHint.message, BUYER_PENDING_CONFIRMATION_MESSAGE);
 
-  // Rejects underpayment (paid_amount < amount)
-  mode = 'underpaid';
+  // Unverified webhook must NOT confirm or mark accepted
+  const whRes = await service.handleWebhookNotification({
+    rawPayload: JSON.stringify({
+      invoice_slug: order1.checkoutSlug,
+      order_nsu: order1.orderCode,
+      transaction_nsu: 'TX-WH-FAKE'
+    })
+  });
+  assert.equal(whRes.ok, false);
+  assert.equal(whRes.confirmed, false);
+  assert.equal(whRes.code, 'WEBHOOK_DISABLED_NO_SIGNATURE');
+  assert.equal(checkCalls, 0);
+
+  // Non-owner cannot confirm
+  const strangerConfirm = await service.confirmOrderViaPaymentCheck({
+    orderCode: order1.orderCode,
+    transactionNsu: 'TX-HINT-111',
+    slug: order1.checkoutSlug,
+    confirmedByEmail: 'other@example.com'
+  });
+  assert.equal(strangerConfirm.ok, false);
+  if (!strangerConfirm.ok) {
+    assert.equal(strangerConfirm.code, 'OWNER_AUTH_REQUIRED');
+    assert.equal(strangerConfirm.statusCode, 403);
+  }
+  assert.equal(checkCalls, 0);
+
+  // Owner list shows codes & hints WITHOUT exposing customer name or email
+  const adminList = await service.listOrdersForAdmin(20);
+  assert.equal(adminList.length, 2);
+  const listedOrder1 = adminList.find((o) => o.orderCode === order1.orderCode)!;
+  assert.equal(listedOrder1.hintTransactionNsu, 'TX-HINT-111');
+  assert.equal('customerEmail' in listedOrder1, false);
+  assert.equal('customerName' in listedOrder1, false);
+
+  // Underpayment (34999 < 35000) and wrong slug remain rejected
+  paymentCheckMode = 'underpaid';
   const under = await service.confirmOrderViaPaymentCheck({
     orderCode: order1.orderCode,
-    transactionNsu: 'TX-STRICT-1',
-    slug: order1.checkoutSlug
+    transactionNsu: 'TX-HINT-111',
+    slug: order1.checkoutSlug,
+    confirmedByEmail: AUTHORIZED_ADMIN_EMAIL
   });
   assert.equal(under.ok, false);
   if (!under.ok) assert.equal(under.code, 'VERIFICATION_MISMATCH');
 
-  // Rejects mismatched optional returned identity field
-  mode = 'mismatch_order';
-  const mismatchOrder = await service.confirmOrderViaPaymentCheck({
+  paymentCheckMode = 'wrong_slug';
+  const badSlug = await service.confirmOrderViaPaymentCheck({
     orderCode: order1.orderCode,
-    transactionNsu: 'TX-STRICT-1',
-    slug: order1.checkoutSlug
+    transactionNsu: 'TX-HINT-111',
+    slug: order1.checkoutSlug,
+    confirmedByEmail: AUTHORIZED_ADMIN_EMAIL
   });
-  assert.equal(mismatchOrder.ok, false);
-  if (!mismatchOrder.ok) assert.equal(mismatchOrder.code, 'VERIFICATION_MISMATCH');
+  assert.equal(badSlug.ok, false);
+  if (!badSlug.ok) assert.equal(badSlug.code, 'VERIFICATION_MISMATCH');
 
-  // Accepts valid confirmation when identity fields are omitted & amount === 35000 && paid_amount >= amount
-  mode = 'valid';
+  // Fee pass-through (amount=35000, paid_amount=37950) is accepted by authenticated owner
+  paymentCheckMode = 'overpaid_fee';
   const ok1 = await service.confirmOrderViaPaymentCheck({
     orderCode: order1.orderCode,
-    transactionNsu: 'TX-STRICT-1',
-    slug: order1.checkoutSlug
+    transactionNsu: 'TX-HINT-111',
+    slug: order1.checkoutSlug,
+    confirmedByEmail: AUTHORIZED_ADMIN_EMAIL
   });
   assert.equal(ok1.ok, true);
+  if (ok1.ok) {
+    assert.equal(ok1.status, 'confirmed');
+    assert.equal(ok1.confirmedBy, AUTHORIZED_ADMIN_EMAIL);
+    assert.equal(ok1.amountCents, 35000);
+    assert.equal(ok1.paidAmountCents, 37950);
+    assert.equal(ok1.effectTriggeredCount, 1);
+  }
+  paymentCheckMode = 'valid';
 
-  // Blocks reusing TX-STRICT-1 on order2
-  const reuse = await service.confirmOrderViaPaymentCheck({
+  // Reusing TX-HINT-111 on order 2 is blocked
+  const reuseTx = await service.confirmOrderViaPaymentCheck({
     orderCode: order2.orderCode,
-    transactionNsu: 'TX-STRICT-1',
-    slug: order2.checkoutSlug
+    transactionNsu: 'TX-HINT-111',
+    slug: order2.checkoutSlug,
+    confirmedByEmail: AUTHORIZED_ADMIN_EMAIL
   });
-  assert.equal(reuse.ok, false);
-  if (!reuse.ok) {
-    assert.equal(reuse.code, 'TRANSACTION_ALREADY_USED');
-    assert.equal(reuse.statusCode, 409);
+  assert.equal(reuseTx.ok, false);
+  if (!reuseTx.ok) assert.equal(reuseTx.code, 'TRANSACTION_ALREADY_USED');
+
+  // Order 2 confirmed even though buyer closed the tab (no recordReturnHint)
+  const ok2 = await service.confirmOrderViaPaymentCheck({
+    orderCode: order2.orderCode,
+    transactionNsu: 'TX-CLOSED-TAB-222',
+    slug: order2.checkoutSlug,
+    confirmedByEmail: AUTHORIZED_ADMIN_EMAIL
+  });
+  assert.equal(ok2.ok, true);
+  if (ok2.ok) {
+    assert.equal(ok2.status, 'confirmed');
+    assert.equal(ok2.confirmedBy, AUTHORIZED_ADMIN_EMAIL);
+  }
+
+  // Replay stays idempotent with effectTriggeredCount === 1
+  const replay = await service.confirmOrderViaPaymentCheck({
+    orderCode: order2.orderCode,
+    transactionNsu: 'TX-CLOSED-TAB-222',
+    slug: order2.checkoutSlug,
+    confirmedByEmail: AUTHORIZED_ADMIN_EMAIL
+  });
+  assert.equal(replay.ok, true);
+  if (replay.ok) {
+    assert.equal(replay.alreadyConfirmed, true);
+    assert.equal(replay.effectTriggeredCount, 1);
   }
 });

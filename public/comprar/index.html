@@ -28,7 +28,8 @@
         <div class="summary-row"><span>Valor único</span><strong>R$ 350,00 (BRL)</strong></div>
         <div class="summary-row"><span>Mensalidade fixa</span><span>Não possui</span></div>
         <div class="summary-row"><span>Fornecedor</span><span>ID Criações · idcriacoes7@gmail.com</span></div>
-        <div class="summary-row"><span>Prazo oficial</span><span id="prazo-oficial">Consultando servidor...</span></div>
+        <div class="summary-row"><span>Prazo oficial</span><span id="prazo-oficial">Primeira versão em até 5 dias úteis após confirmação do pagamento e recebimento do material completo.</span></div>
+        <div class="summary-row"><span>Confirmação</span><span>Aguardando confirmação em até 24 horas (verificação manual do proprietário)</span></div>
         <div class="summary-row"><span>E-mail ao comprador</span><span id="status-email">Manual nesta fase (sem envio automático)</span></div>
         <div class="summary-row"><span>Entrega automática</span><span id="status-entrega">Inativa</span></div>
       </div>
@@ -69,7 +70,7 @@
           </label>
           <label class="check-item" for="acc-conditions">
             <input id="acc-conditions" type="checkbox">
-            <span>Estou ciente das condições comerciais, de que o e-mail ao comprador é manual nesta fase e de que a confirmação ocorre por consulta oficial payment_check ou conciliação.</span>
+            <span>Estou ciente das condições comerciais, de que o retorno exibe “Aguardando confirmação em até 24 horas” e de que somente o proprietário autenticado confirma o pedido após checagem oficial.</span>
           </label>
           <label class="check-item" for="acc-supplier">
             <input id="acc-supplier" type="checkbox">
@@ -140,7 +141,7 @@
 
         prazoEl.textContent = data && data.approvedDeadlineText
           ? data.approvedDeadlineText
-          : 'Pendente de aprovação no servidor';
+          : 'Primeira versão em até 5 dias úteis após confirmação do pagamento e recebimento do material completo.';
         emailEl.textContent = data && data.emailAutomatedActive
           ? 'Ativo'
           : 'Manual nesta fase (sem envio automático)';
@@ -152,7 +153,7 @@
           badgeEl.textContent = 'Pronto para compra';
           badgeEl.className = 'badge badge--ok';
           boxEl.className = 'status-box status-box--ready';
-          titleEl.textContent = 'Site Essencial habilitado no servidor (e-mail ao comprador é manual nesta fase; webhook bloqueado sem assinatura oficial). Preencha seus dados e marque os termos para pagar.';
+          titleEl.textContent = 'Site Essencial habilitado no servidor (Pix/cartão). Após pagar, o retorno exibirá “Aguardando confirmação em até 24 horas”.';
         } else {
           badgeEl.textContent = 'Compra bloqueada';
           badgeEl.className = 'badge badge--warn';

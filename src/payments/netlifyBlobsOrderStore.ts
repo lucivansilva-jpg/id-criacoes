@@ -38,9 +38,12 @@ export interface BridgeOrderRecord {
   updatedAt: string;
   lastHintSource?: 'redirect' | 'webhook';
   lastHintAt?: string;
+  hintTransactionNsu?: string;
+  hintSlug?: string;
   linkFailureReason?: string;
   confirmedTransactionNsu?: string;
   confirmedAt?: string;
+  confirmedBy?: string;
   paidAmountCents?: number;
   captureMethod?: string;
   installments?: number;

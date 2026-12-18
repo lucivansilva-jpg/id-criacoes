@@ -43,13 +43,14 @@ export default async function handler(req: Request, _context: Context): Promise<
 
     const orderCode = String(body.orderCode || body.order_nsu || '').trim();
     const transactionNsu = String(body.transactionNsu || body.transaction_nsu || '').trim();
-    const slug = String(body.slug || '').trim() || undefined;
+    const slug = String(body.slug || body.invoice_slug || '').trim() || undefined;
 
     const result = await bridge.confirmOrderViaPaymentCheck({
       orderCode,
       transactionNsu,
       slug,
-      allowStoredSlugFallback: true
+      allowStoredSlugFallback: true,
+      confirmedByEmail: authResult.email
     });
 
     if (result.ok === false) {

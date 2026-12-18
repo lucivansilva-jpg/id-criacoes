@@ -31,8 +31,9 @@ export default async function handler(req: Request, _context: Context): Promise<
     return jsonResponse(
       {
         ok: false,
-        webhookBlocked: true,
-        message: 'Erro interno ao processar webhook bloqueado.'
+        webhookDisabledOrHintOnly: true,
+        confirmed: false,
+        message: 'Erro interno ao processar webhook desativado.'
       },
       500
     );

@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Retorno e verificação oficial de pagamento do plano Site Essencial (R$ 350,00) da ID Criações.">
+  <meta name="description" content="Acompanhamento de retorno do pedido Site Essencial (R$ 350,00) da ID Criações.">
   <meta name="robots" content="noindex,nofollow">
-  <title>Verificação do Pagamento | ID Criações</title>
+  <title>Aguardando Confirmação | ID Criações</title>
   <link rel="stylesheet" href="/orcamento/estilo.css">
   <link rel="stylesheet" href="/comprar/estilo.css">
 </head>
@@ -19,31 +19,30 @@
 
   <main class="container success">
     <section class="panel" aria-labelledby="titulo">
-      <span id="status-badge" class="badge badge--warn">Aguardando confirmação oficial</span>
-      <h1 id="titulo">Retorno recebido</h1>
-      <p id="status-message" class="intro">O retorno do navegador serve apenas como aviso. A confirmação depende exclusivamente da consulta oficial junto à InfinitePay.</p>
+      <span id="status-badge" class="badge badge--warn">Aguardando confirmação em até 24 horas</span>
+      <h1 id="titulo">Aguardando confirmação em até 24 horas</h1>
+      <p id="status-message" class="intro">O retorno do navegador não confirma o pagamento. A confirmação é realizada exclusivamente pelo proprietário da ID Criações após verificação oficial da transação, mesmo que você feche esta aba.</p>
 
       <div class="summary-box">
-        <div class="summary-row"><span>Pedido</span><strong id="order-code">—</strong></div>
+        <div class="summary-row"><span>Código do pedido</span><strong id="order-code">—</strong></div>
         <div class="summary-row"><span>Serviço</span><span>Site Essencial (R$ 350,00 · BRL)</span></div>
-        <div class="summary-row"><span>Status oficial</span><strong id="official-status">pending_verification</strong></div>
-        <div class="summary-row"><span>E-mail ao comprador</span><span id="email-status">Manual nesta fase (sem envio automático)</span></div>
-        <div class="summary-row"><span>Entrega automática</span><span id="delivery-status">Inativa</span></div>
+        <div class="summary-row"><span>Prazo aprovado</span><span>Primeira versão em até 5 dias úteis após confirmação do pagamento e recebimento do material completo.</span></div>
+        <div class="summary-row"><span>Situação</span><strong id="official-status">Aguardando confirmação em até 24 horas</strong></div>
+        <div class="summary-row"><span>E-mail ao comprador</span><span>Manual nesta fase</span></div>
       </div>
 
       <div id="channel-notice" class="status-box status-box--blocked">
-        O e-mail ao comprador é manual nesta fase e a entrega automática permanece inativa. Em caso de dúvida, fale por e-mail informando apenas o código do pedido.
+        Guarde o código do pedido acima. Não há confirmação automática pelo navegador nem envio automático de e-mail nesta fase. Se precisar falar conosco, informe apenas o código do pedido.
       </div>
 
       <div class="actions">
-        <button id="retry-btn" class="button" type="button" hidden>Verificar novamente</button>
         <a class="button button--secondary" href="/orcamento/?servico=site-essencial">Abrir formulário de orçamento</a>
         <a class="button button--secondary" href="mailto:idcriacoes7@gmail.com">Contatar ID Criações</a>
       </div>
     </section>
   </main>
 
-  <footer class="container">ID Criações · Confirmação oficial por payment_check e conciliação autenticada</footer>
+  <footer class="container">ID Criações · Confirmação exclusiva pelo proprietário autenticado após verificação oficial</footer>
 
   <script>
     (function () {
@@ -57,77 +56,46 @@
       var msgEl = document.getElementById('status-message');
       var orderCodeEl = document.getElementById('order-code');
       var officialStatusEl = document.getElementById('official-status');
-      var emailStatusEl = document.getElementById('email-status');
-      var deliveryStatusEl = document.getElementById('delivery-status');
       var noticeEl = document.getElementById('channel-notice');
-      var retryBtn = document.getElementById('retry-btn');
 
-      orderCodeEl.textContent = orderCode || 'Não informado na URL';
+      orderCodeEl.textContent = orderCode || 'Não informado';
 
-      function renderResult(data) {
-        var status = (data && data.status) || 'pending_verification';
-        officialStatusEl.textContent = status;
-        emailStatusEl.textContent = data && data.emailAutomatedActive ? 'Ativo' : 'Manual nesta fase (sem envio automático)';
-        deliveryStatusEl.textContent = data && data.deliveryFunctionActive ? 'Ativa' : 'Inativa';
-
-        if (status === 'confirmed' && data && data.ok) {
-          badgeEl.textContent = 'Pagamento confirmado oficialmente';
-          badgeEl.className = 'badge badge--ok';
-          titleEl.textContent = 'Pagamento confirmado';
-          msgEl.textContent = data.message || 'Confirmação oficial concluída via payment_check.';
-          noticeEl.className = 'status-box status-box--ready';
-          retryBtn.hidden = true;
-        } else if (status === 'verification_mismatch') {
-          badgeEl.textContent = 'Divergência na verificação';
-          badgeEl.className = 'badge badge--warn';
-          titleEl.textContent = 'Verificação divergente';
-          msgEl.textContent = (data && data.message) || 'Os dados informados não conferem com a cobrança oficial.';
-          noticeEl.className = 'status-box status-box--error';
-          retryBtn.hidden = false;
-        } else {
-          badgeEl.textContent = 'Aguardando confirmação oficial';
-          badgeEl.className = 'badge badge--warn';
-          titleEl.textContent = 'Pagamento em verificação';
-          msgEl.textContent = (data && data.message) || 'Seu retorno foi registrado; aguardando liquidação oficial via payment_check ou conciliação.';
-          noticeEl.className = 'status-box status-box--blocked';
-          retryBtn.hidden = false;
-        }
+      function renderPending() {
+        badgeEl.textContent = 'Aguardando confirmação em até 24 horas';
+        badgeEl.className = 'badge badge--warn';
+        titleEl.textContent = 'Aguardando confirmação em até 24 horas';
+        officialStatusEl.textContent = 'Aguardando confirmação em até 24 horas';
+        noticeEl.className = 'status-box status-box--blocked';
       }
 
-      function verifyPayment() {
-        if (!orderCode) {
-          renderResult({
-            status: 'pending_verification',
-            message: 'Código do pedido ausente na URL. Caso tenha efetuado pagamento, informe o código recebido à ID Criações.'
-          });
-          return;
-        }
+      if (!orderCode) {
+        renderPending();
+        return;
+      }
 
-        retryBtn.disabled = true;
-        fetch('/api/infinitepay/confirm', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            orderCode: orderCode,
-            transactionNsu: transactionNsu,
-            slug: slug
-          })
+      fetch('/api/infinitepay/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderCode: orderCode,
+          transactionNsu: transactionNsu,
+          slug: slug
         })
-          .then(function (res) { return res.json(); })
-          .then(renderResult)
-          .catch(function () {
-            renderResult({
-              status: 'pending_verification',
-              message: 'Não foi possível consultar o servidor agora. O pedido será conciliado pela conta oficial.'
-            });
-          })
-          .finally(function () {
-            retryBtn.disabled = false;
-          });
-      }
-
-      retryBtn.addEventListener('click', verifyPayment);
-      verifyPayment();
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data && data.status === 'confirmed' && data.ok === true) {
+            badgeEl.textContent = 'Pagamento confirmado pela ID Criações';
+            badgeEl.className = 'badge badge--ok';
+            titleEl.textContent = 'Pagamento confirmado';
+            officialStatusEl.textContent = 'Confirmado';
+            msgEl.textContent = 'Este pedido já foi verificado e confirmado oficialmente pela ID Criações.';
+            noticeEl.className = 'status-box status-box--ready';
+          } else {
+            renderPending();
+          }
+        })
+        .catch(renderPending);
     })();
   </script>
 </body>

@@ -11,6 +11,7 @@ export default defineConfig(() => {
         input: {
           main: path.resolve(__dirname, 'index.html'),
           servicos: path.resolve(__dirname, 'servicos.html'),
+          painelPedidos: path.resolve(__dirname, 'painel-pedidos.html'),
         },
       },
     },

@@ -1,5 +1,8 @@
 import type { Config, Context } from '@netlify/functions';
-import { createRuntimeNetlifyBridgeService } from '../../src/payments/netlifyInfinitePayBridge';
+import {
+  BUYER_PENDING_CONFIRMATION_MESSAGE,
+  createRuntimeNetlifyBridgeService
+} from '../../src/payments/netlifyInfinitePayBridge';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -11,6 +14,12 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+/**
+ * Retorno do comprador NUNCA confirma pagamento automaticamente.
+ * Registra apenas sinalização pendente (e dicas sanitizadas se vierem na URL)
+ * exibindo "Aguardando confirmação em até 24 horas".
+ * A confirmação é exclusiva do proprietário autenticado via /api/infinitepay/reconcile.
+ */
 export default async function handler(req: Request, _context: Context): Promise<Response> {
   if (req.method !== 'POST') {
     return jsonResponse({ ok: false, message: 'Método não permitido.' }, 405);
@@ -32,8 +41,9 @@ export default async function handler(req: Request, _context: Context): Promise<
       {
         ok: false,
         status: 'pending_verification',
-        code: 'MISSING_VERIFICATION_PARAMS',
-        message: 'Identificador do pedido (order_nsu) é obrigatório.'
+        message: BUYER_PENDING_CONFIRMATION_MESSAGE,
+        emailAutomatedActive: false,
+        deliveryFunctionActive: false
       },
       400
     );
@@ -41,18 +51,21 @@ export default async function handler(req: Request, _context: Context): Promise<
 
   try {
     const bridge = createRuntimeNetlifyBridgeService();
-    const hint = await bridge.recordReturnHint({ orderCode });
+    const hint = await bridge.recordReturnHint({
+      orderCode,
+      transactionNsu,
+      slug
+    });
 
     if (hint.status === 'confirmed') {
       return jsonResponse(
         {
           ok: true,
-          alreadyConfirmed: true,
           status: 'confirmed',
           orderCode,
           emailAutomatedActive: false,
           deliveryFunctionActive: false,
-          message: hint.message
+          message: 'Pagamento confirmado pela ID Criações.'
         },
         200
       );
@@ -62,27 +75,25 @@ export default async function handler(req: Request, _context: Context): Promise<
       return jsonResponse(hint, 404);
     }
 
-    if (!transactionNsu || !slug) {
-      return jsonResponse(hint, 202);
-    }
-
-    const result = await bridge.confirmOrderViaPaymentCheck({
-      orderCode,
-      transactionNsu,
-      slug
-    });
-
-    if (result.ok === false) {
-      return jsonResponse(result, result.statusCode);
-    }
-
-    return jsonResponse(result, 200);
+    return jsonResponse(
+      {
+        ok: true,
+        status: hint.status,
+        orderCode: hint.orderCode || orderCode,
+        emailAutomatedActive: false,
+        deliveryFunctionActive: false,
+        message: BUYER_PENDING_CONFIRMATION_MESSAGE
+      },
+      202
+    );
   } catch {
     return jsonResponse(
       {
         ok: false,
         status: 'pending_verification',
-        message: 'Erro interno ao verificar pagamento oficialmente.'
+        message: BUYER_PENDING_CONFIRMATION_MESSAGE,
+        emailAutomatedActive: false,
+        deliveryFunctionActive: false
       },
       500
     );

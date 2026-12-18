@@ -37,6 +37,16 @@
   force = true
 
 [[redirects]]
+  from = "/painel-pedidos"
+  to = "/painel-pedidos.html"
+  status = 200
+
+[[redirects]]
+  from = "/painel-pedidos/"
+  to = "/painel-pedidos.html"
+  status = 200
+
+[[redirects]]
   from = "/servicos"
   to = "/servicos.html"
   status = 200

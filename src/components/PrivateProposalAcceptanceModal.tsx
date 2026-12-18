@@ -324,9 +324,9 @@ export function PrivateProposalAcceptanceModal({
                         </p>
                         <ul className="list-disc pl-5 space-y-1 text-zinc-400">
                           <li>Escopo exclusivo para checkout online: Site Essencial (35000 centavos / BRL).</li>
-                          <li>E-mail ao comprador: {bridgeStatus?.emailAutomatedActive ? 'Ativo' : 'Manual nesta fase (sem envio automático; não bloqueia cobrança)'}.</li>
-                          <li>Função de entrega automática: {bridgeStatus?.deliveryFunctionActive ? 'Ativa' : 'Inativa'}.</li>
-                          <li>Confirmação exclusivamente via consulta oficial payment_check ou conciliação autenticada (webhook mantido bloqueado sem assinatura oficial).</li>
+                          <li>Prazo aprovado: primeira versão em até 5 dias úteis após confirmação do pagamento e recebimento do material completo.</li>
+                          <li>E-mail ao comprador: manual nesta fase (não bloqueia cobrança).</li>
+                          <li>Retorno do navegador exibe “Aguardando confirmação em até 24 horas”; somente Lucivan no painel autenticado confirma após verificação oficial.</li>
                           {bridgeStatus?.blockers?.map((blocker, idx) => (
                             <li key={idx} className="text-amber-300">{blocker}</li>
                           ))}
