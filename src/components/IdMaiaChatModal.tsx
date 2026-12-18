@@ -17,7 +17,8 @@ import {
   Copy,
   Mail,
   Check,
-  Info
+  Info,
+  ExternalLink
 } from 'lucide-react';
 import { ThemeConfig } from '../theme';
 import { getNicheConsultingInsight } from './BriefingSection';
@@ -175,6 +176,42 @@ function normalizeServiceKey(serviceName: string): string {
   return '';
 }
 
+const ORCAMENTO_DELIVERY_KEYWORDS = [
+  'pizza',
+  'pizzaria',
+  'burguer',
+  'burger',
+  'lanch',
+  'restaur',
+  'cardapio',
+  'cardápio',
+  'delivery',
+  'doceria',
+  'sushi',
+  'catalogo',
+  'catálogo'
+];
+
+export function resolveOrcamentoServiceId(serviceName: string): string {
+  const direct = normalizeServiceKey(serviceName);
+  if (direct) return direct;
+
+  const s = (serviceName || '').toLowerCase();
+  if (s.includes('adicional')) return 'adicionais';
+  if (s.startsWith('modelo:')) {
+    if (ORCAMENTO_DELIVERY_KEYWORDS.some((kw) => s.includes(kw))) {
+      return 'catalogo-delivery';
+    }
+    return 'site-essencial';
+  }
+  return '';
+}
+
+export function buildOrcamentoUrl(serviceName: string): string {
+  const serviceId = resolveOrcamentoServiceId(serviceName);
+  return serviceId ? `/orcamento/?servico=${encodeURIComponent(serviceId)}` : '/orcamento/';
+}
+
 function getInitialGreetingForService(serviceName: string): string {
   if (!serviceName) {
     return 'Olá! Sou a Maia, assistente virtual da ID Criações. Como posso ajudar com seu site, marca ou artes hoje?';
@@ -317,7 +354,7 @@ export function IdMaiaChatModal({
       return `Excelente. Já anotei essa preferência. Os detalhes de prazo e escopo são alinhados antes de qualquer contratação. Você gostaria de ir ao formulário para preparar o resumo do seu briefing?`;
     } else {
       setFallbackStep(3);
-      return `Perfeito! Você pode clicar em "Formulário Direto" para preparar o resumo do seu projeto localmente (sem envio automático) e encaminhar por e-mail para idcriacoes7@gmail.com.`;
+      return `Perfeito! Clique em "Enviar pedido de orçamento" abaixo para abrir o formulário oficial (/orcamento/) ou use "Resumo local (opcional)" para copiar o texto no navegador.`;
     }
   };
 
@@ -477,6 +514,9 @@ export function IdMaiaChatModal({
     setFormSavedFeedback(true);
   };
 
+  const activeServiceName = selectedService || formData.preferredModel || '';
+  const orcamentoHref = buildOrcamentoUrl(activeServiceName);
+
   if (!isOpen) return null;
 
   return (
@@ -578,7 +618,7 @@ export function IdMaiaChatModal({
                     : `${activeTheme.textMuted} hover:${activeTheme.textPrimary}`
                 }`}
               >
-                Formulário Direto
+                Resumo local (opcional)
               </button>
             </div>
 
@@ -668,16 +708,23 @@ export function IdMaiaChatModal({
                   </div>
                 )}
 
-                {/* Quick button to open existing budget form */}
+                {/* Quick actions below chat replies */}
                 {chatHistory.length > 1 && !isAiTyping && (
                   <div className="pt-2 flex justify-start gap-2 flex-wrap">
+                    <a
+                      href={orcamentoHref}
+                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} ${activeTheme.accentShadow} transition-all cursor-pointer`}
+                    >
+                      <ExternalLink size={14} />
+                      <span>Enviar pedido de orçamento</span>
+                    </a>
                     <button
                       type="button"
                       onClick={() => setBriefingMode('form')}
-                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryBorder} ${activeTheme.accentText} hover:border-current transition-all cursor-pointer`}
+                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryBorder} ${activeTheme.textSecondary} hover:border-current transition-all cursor-pointer`}
                     >
                       <FileText size={14} />
-                      <span>Preencher Dados no Formulário</span>
+                      <span>Resumo local (opcional)</span>
                     </button>
                   </div>
                 )}
@@ -685,8 +732,21 @@ export function IdMaiaChatModal({
                 <div ref={messagesEndRef} />
               </>
             ) : (
-              /* FORM MODE (Local summary preparation only — no false send/receipt claim and no WhatsApp) */
+              /* LOCAL SUMMARY MODE (Browser-only text preparation — clearly distinct from /orcamento/ submission) */
               <div className="space-y-5">
+                <div className={`p-4 rounded-2xl ${activeTheme.cardBgSubtle} border ${activeTheme.cardBorder} flex flex-col sm:flex-row sm:items-center justify-between gap-3`}>
+                  <p className={`text-xs ${activeTheme.textSecondary} leading-relaxed`}>
+                    Para enviar sua solicitação pelo site, abra o formulário oficial. Esta aba prepara apenas um resumo local no navegador (sem envio).
+                  </p>
+                  <a
+                    href={orcamentoHref}
+                    className={`shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} ${activeTheme.accentShadow} transition-all`}
+                  >
+                    <ExternalLink size={14} />
+                    <span>Enviar pedido de orçamento</span>
+                  </a>
+                </div>
+
                 {formSavedFeedback ? (
                   <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-4">
                     <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
@@ -694,14 +754,22 @@ export function IdMaiaChatModal({
                       <span>Resumo preparado localmente (ainda não enviado)</span>
                     </div>
                     <p className={`text-xs ${activeTheme.textSecondary} leading-relaxed`}>
-                      Este resumo foi preparado apenas no seu navegador e <strong>não foi enviado</strong> nem registrado em servidor. Para encaminhar à ID Criações, copie o resumo ou abra um rascunho no seu e-mail institucional para <strong>idcriacoes7@gmail.com</strong>.
+                      Este resumo foi preparado apenas no seu navegador e <strong>não foi enviado</strong> nem registrado em servidor. Para enviar pelo formulário do site, use <strong>Enviar pedido de orçamento</strong>, ou copie o texto / abra um rascunho de e-mail para <strong>idcriacoes7@gmail.com</strong>.
                     </p>
 
                     <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+                      <a
+                        href={orcamentoHref}
+                        className={`flex-1 py-3 px-4 rounded-xl text-xs font-black ${activeTheme.accentBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} flex items-center justify-center gap-2 shadow-sm`}
+                      >
+                        <ExternalLink size={14} />
+                        <span>Enviar pedido de orçamento</span>
+                      </a>
+
                       <button
                         type="button"
                         onClick={handleCopySummary}
-                        className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold ${activeTheme.accentBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} flex items-center justify-center gap-2 shadow-sm cursor-pointer`}
+                        className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} flex items-center justify-center gap-2 cursor-pointer hover:border-current`}
                       >
                         {copiedSummary ? <Check size={14} /> : <Copy size={14} />}
                         <span>{copiedSummary ? 'Resumo copiado!' : 'Copiar resumo'}</span>
@@ -815,9 +883,27 @@ export function IdMaiaChatModal({
             )}
           </div>
 
-          {/* Footer Input Bar (only in AI mode) */}
+          {/* Footer Input Bar + Direct Budget Action (only in AI mode) */}
           {briefingMode === 'ai' && (
-            <div className={`p-4 border-t ${activeTheme.cardBorder} bg-black/10 shrink-0`}>
+            <div className={`p-4 border-t ${activeTheme.cardBorder} bg-black/10 shrink-0 space-y-2.5`}>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+                <a
+                  href={orcamentoHref}
+                  className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} ${activeTheme.accentShadow} transition-all`}
+                >
+                  <ExternalLink size={14} />
+                  <span>Enviar pedido de orçamento</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setBriefingMode('form')}
+                  className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-semibold border ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryBorder} ${activeTheme.textMuted} hover:${activeTheme.textPrimary} transition-all cursor-pointer`}
+                >
+                  <FileText size={13} />
+                  <span>Resumo local (opcional)</span>
+                </button>
+              </div>
+
               <form
                 onSubmit={(e) => {
                   e.preventDefault();

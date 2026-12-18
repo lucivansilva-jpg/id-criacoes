@@ -37,5 +37,47 @@
     </section>
   </main>
   <footer class="container">ID Criações · Atendimento por e-mail</footer>
+  <script>
+    (function () {
+      var ALLOWLIST = {
+        'site-essencial': 'Criação de site',
+        'landing-page': 'Criação de site',
+        'institucional': 'Criação de site',
+        'combo-comece-online': 'Criação de site',
+        'criacao-site': 'Criação de site',
+        'catalogo-delivery': 'Cardápio digital',
+        'cardapio-digital': 'Cardápio digital',
+        'logomarca': 'Logomarca e identidade visual',
+        'identidade-basica': 'Logomarca e identidade visual',
+        'convite-interativo': 'Convite digital',
+        'convite-digital': 'Convite digital',
+        'arte-estatica': 'Artes para redes sociais',
+        'pacote-4-artes': 'Artes para redes sociais',
+        'artes-redes-sociais': 'Artes para redes sociais',
+        'perfil-google': 'Outro serviço',
+        'adicionais': 'Outro serviço',
+        'outro-servico': 'Outro serviço'
+      };
+
+      var params = new URLSearchParams(window.location.search);
+      var raw = (params.get('servico') || '').trim().toLowerCase();
+      if (!raw || !Object.prototype.hasOwnProperty.call(ALLOWLIST, raw)) {
+        return;
+      }
+
+      var targetOptionText = ALLOWLIST[raw];
+      var select = document.getElementById('servico');
+      if (!select || select.tagName !== 'SELECT') {
+        return;
+      }
+
+      for (var i = 0; i < select.options.length; i++) {
+        if (select.options[i].text === targetOptionText && !select.options[i].disabled) {
+          select.selectedIndex = i;
+          break;
+        }
+      }
+    })();
+  </script>
 </body>
 </html>
