@@ -1,17 +1,7 @@
 import { WebsiteModel } from './types';
 
-export const COMMERCIAL_EMAIL = 'idcriacoes7@gmail.com';
-export const COMMERCIAL_CONTACT_URL = 'mailto:' + COMMERCIAL_EMAIL;
-export function commercialMailto(message: string, subject = 'Orçamento | ID Criações') {
-  return COMMERCIAL_CONTACT_URL + '?subject=' + encodeURIComponent(subject)
-    + '&body=' + encodeURIComponent(message.split(String.fromCharCode(10)).join(String.fromCharCode(13, 10)));
-}
-
-export const MAIA_CHAT_URL = '/?atendimento=maia#briefing';
-export function maiaQuoteUrl(topic = '') {
-  if (!topic.trim()) return MAIA_CHAT_URL;
-  return '/?atendimento=maia&servico=' + encodeURIComponent(topic.trim().slice(0, 100)) + '#briefing';
-}
+export const WHATSAPP_NUMBER = '';
+export const WHATSAPP_BASE_URL = '';
 
 export const WEBSITE_MODELS: WebsiteModel[] = [
   {

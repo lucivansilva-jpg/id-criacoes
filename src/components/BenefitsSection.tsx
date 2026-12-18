@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Smartphone, Zap, ShieldCheck, Search, MessageSquare, Headphones, ChevronDown, Check, ArrowRight } from 'lucide-react';
+import { Smartphone, Zap, ShieldCheck, Search, MessageSquare, Headphones, ChevronDown, Check, ArrowRight, Bot } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { MAIA_CHAT_URL } from '../data';
 
 export function BenefitsSection({ activeTheme }: { activeTheme: ThemeConfig }) {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
@@ -10,33 +9,33 @@ export function BenefitsSection({ activeTheme }: { activeTheme: ThemeConfig }) {
   const benefits = [
     {
       icon: Smartphone,
-      title: '100% Responsivo & Mobile First',
-      description: 'Mais de 85% dos seus clientes acessam pelo celular. Nossos sites são desenhados com metodologia Mobile-First para garantir uma experiência impecável em smartphones e tablets.'
+      title: 'Site Responsivo & Mobile First',
+      description: 'Grande parte dos acessos acontece pelo celular. Nossos sites são desenhados com metodologia Mobile-First para oferecer boa navegação em smartphones, tablets e computadores.'
     },
     {
       icon: Zap,
-      title: 'Velocidade Ultra Rápida',
-      description: 'Carregamento instantâneo em menos de 1 segundo. Menos tempo de espera significa maior retenção de visitantes, menos rejeição e mais conversões para o seu negócio.'
+      title: 'Estrutura Leve e Ágil',
+      description: 'Código organizado e páginas enxutas para carregamento fluido, facilitando a leitura e a navegação dos visitantes do seu negócio.'
     },
     {
       icon: ShieldCheck,
-      title: 'Hospedagem em Nuvem & SSL Seguro',
-      description: 'Infraestrutura global de alta disponibilidade com certificado de segurança SSL grátis (HTTPS). Seus dados e a privacidade dos seus clientes totalmente protegidos.'
+      title: 'Hospedagem Padrão & SSL (HTTPS)',
+      description: 'Hospedagem padrão inclusa nos planos de site e catálogo com certificado SSL (HTTPS) para conexão segura dos visitantes, com domínio próprio contratado à parte.'
     },
     {
       icon: Search,
-      title: 'Otimização para o Google (SEO Local)',
-      description: 'Código estruturado e metadados otimizados para que sua empresa apareça nas buscas locais do Google quando clientes procurarem pelos seus serviços.'
+      title: 'Estrutura Organizada para Buscadores',
+      description: 'Metadados descritivos e marcação semântica clara para apresentar seus serviços com organização (sem promessa de posicionamento ou indexação automática).'
     },
     {
       icon: MessageSquare,
-      title: 'WhatsApp Integrado com Mensagem Pronta',
-      description: 'Botões inteligentes estrategicamente posicionados que abrem o WhatsApp com uma mensagem pré-configurada sobre o serviço ou produto de interesse.'
+      title: 'Botão de Contato para o WhatsApp do Seu Negócio',
+      description: 'Botões posicionados estrategicamente para direcionar o visitante do seu site ao canal de atendimento do próprio estabelecimento.'
     },
     {
       icon: Headphones,
-      title: 'Suporte Técnico Humanizado',
-      description: 'Você nunca fica sozinho. O atendimento da ID Criações é por e-mail. Consulte o seu plano para saber o que inclui suporte e manutenção.'
+      title: 'Atendimento Online pela ID Criações',
+      description: 'Solicitações e dúvidas comerciais são atendidas pela Maia dentro do site e pelo e-mail institucional idcriacoes7@gmail.com, com suporte conforme o escopo do plano contratado.'
     }
   ];
 
@@ -51,7 +50,7 @@ export function BenefitsSection({ activeTheme }: { activeTheme: ThemeConfig }) {
             Por que escolher a ID Criações?
           </h2>
           <p className={`text-sm sm:text-base ${activeTheme.textSecondary}`}>
-            Clique nas opções abaixo para conhecer em detalhes os diferenciais que garantem o sucesso digital da sua empresa.
+            Clique nas opções abaixo para conhecer em detalhes os diferenciais que fortalecem a presença digital da sua empresa.
           </p>
         </div>
 
@@ -114,13 +113,13 @@ export function BenefitsSection({ activeTheme }: { activeTheme: ThemeConfig }) {
         <div className={`mt-14 ${activeTheme.cardBg} border ${activeTheme.cardBorder} p-8 sm:p-12 rounded-[40px] shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-8`}>
           <div className="space-y-3 max-w-2xl text-center sm:text-left">
             <span className={`px-3 py-1 ${activeTheme.accentPill} rounded-full text-xs font-bold uppercase tracking-wider`}>
-              Garantia de Satisfação
+              Escopo Transparente
             </span>
             <h3 className={`text-2xl sm:text-3xl font-black ${activeTheme.textPrimary}`}>
-              Seu site pronto, aprovado e gerando orçamentos
+              Seu site estruturado, revisado e publicado após sua validação
             </h3>
             <p className={`text-sm ${activeTheme.textSecondary}`}>
-              Você acompanha tudo do início ao fim e só publicamos após sua aprovação 100% satisfeita.
+              Você acompanha o processo e publicamos após a validação dentro das rodadas de revisão previstas no plano escolhido.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
               <div className="flex items-center gap-2 text-xs font-semibold justify-center sm:justify-start">
@@ -134,13 +133,15 @@ export function BenefitsSection({ activeTheme }: { activeTheme: ThemeConfig }) {
             </div>
           </div>
 
-          <a
-            href={MAIA_CHAT_URL}
-            className={`px-8 py-4 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl transition-all ${activeTheme.accentShadow} active:scale-95 flex items-center gap-2 shrink-0 text-sm sm:text-base`}
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('open-global-maia', { detail: { service: 'Consultoria Geral / Orçamento' } }))}
+            className={`px-8 py-4 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl transition-all ${activeTheme.accentShadow} active:scale-95 flex items-center gap-2 shrink-0 text-sm sm:text-base cursor-pointer`}
           >
+            <Bot size={18} />
             <span>Falar com a Maia</span>
             <ArrowRight size={18} />
-          </a>
+          </button>
         </div>
       </div>
     </section>

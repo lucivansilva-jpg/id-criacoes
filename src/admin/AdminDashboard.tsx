@@ -498,6 +498,17 @@ export function AdminDashboard({
                           
                           <div className="flex items-center gap-2 self-end sm:self-auto">
                             <span className="text-zinc-500 text-[10px]">{lead.createdAt}</span>
+                            {lead.phone ? (
+                              <a
+                                href={`https://wa.me/${lead.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Olá ${lead.companyName}! Recebemos seu briefing na ID Criações.`)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30 hover:bg-emerald-500/30 transition-colors flex items-center gap-1 text-[11px]"
+                              >
+                                <Phone size={11} />
+                                <span>Contato</span>
+                              </a>
+                            ) : null}
                           </div>
                         </div>
                       );
@@ -883,7 +894,7 @@ export function AdminDashboard({
                       value={hero.whatsappNumber}
                       onChange={(e) => setHero({...hero, whatsappNumber: e.target.value})}
                       className="w-full px-3 py-2 bg-zinc-950 border border-emerald-500/40 rounded-xl text-xs text-emerald-300 font-mono focus:border-emerald-400 outline-none"
-                      placeholder="Contato público por e-mail"
+                      placeholder="Ex: 5511999999999"
                     />
                   </div>
                 </div>
@@ -993,6 +1004,17 @@ export function AdminDashboard({
 
                             <div className="flex items-center gap-2">
                               <span className="text-zinc-500 text-[10px]">{lead.createdAt}</span>
+                              {lead.phone ? (
+                                <a
+                                  href={`https://wa.me/${lead.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Olá ${lead.companyName}! Recebemos seu briefing na ID Criações.`)}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30 hover:bg-emerald-500/30 transition-colors flex items-center gap-1 text-[11px]"
+                                >
+                                  <Phone size={11} />
+                                  <span>Responder Contato</span>
+                                </a>
+                              ) : null}
                             </div>
                           </div>
 

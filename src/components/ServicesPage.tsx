@@ -2,21 +2,20 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { 
   Palette, 
-  Share2, 
   Check, 
-  MessageCircle, 
+  Bot, 
   Sparkles, 
   ArrowLeft,
-  Flame,
-  Zap,
   Globe,
   Mail,
   MapPin,
-  Wrench,
-  CheckCircle2
+  CheckCircle2,
+  Layers,
+  FileCode,
+  PackagePlus,
+  HelpCircle
 } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { maiaQuoteUrl } from '../data';
 import { PricingSection } from './PricingSection';
 import { EditablePricingPlan } from '../admin/adminTypes';
 
@@ -39,8 +38,12 @@ export function ServicesPage({
   onEditPlans,
   onNavigateHome
 }: ServicesPageProps) {
-  const handleContactMaia = (message: string) => {
-    window.location.assign(maiaQuoteUrl(message));
+  const handleOpenMaia = (serviceName: string) => {
+    window.dispatchEvent(
+      new CustomEvent('open-global-maia', {
+        detail: { service: serviceName }
+      })
+    );
   };
 
   return (
@@ -82,7 +85,7 @@ export function ServicesPage({
         </h1>
 
         <p className={`text-sm sm:text-base md:text-lg ${activeTheme.textSecondary} max-w-2xl mx-auto mt-4 leading-relaxed`}>
-          Marcas marcantes, artes profissionais para redes sociais e sites de alta conversão. Escolha a solução ideal para fortalecer a imagem da sua empresa.
+          Tabela comercial oficial da ID Criações: valores transparentes, prazos definidos e escopo rigoroso para impulsionar seu negócio.
         </p>
       </div>
 
@@ -103,7 +106,7 @@ export function ServicesPage({
                     <Palette size={24} className={activeTheme.accentText} />
                   </div>
                   <span className={`px-3.5 py-1 ${activeTheme.accentBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black text-xs uppercase tracking-wider rounded-full shadow-sm`}>
-                    BRANDING & DESIGN
+                    BRANDING & DESIGN AVULSO
                   </span>
                 </div>
 
@@ -112,16 +115,16 @@ export function ServicesPage({
                 </h2>
 
                 <p className={`text-sm sm:text-base ${activeTheme.textSecondary} leading-relaxed max-w-2xl`}>
-                  Desenvolvimento de marca exclusiva, moderna e marcante. Entregamos arquivos em alta resolução (Vetor/PDF/PNG transparente) com guia de cores e tipografia.
+                  Desenvolvimento profissional de marca para autônomos e empresas. Entregamos arquivos de alta resolução (PNG transparente e SVG/vetor) com regras claras e sem custos ocultos.
                 </p>
 
                 {/* Checklist */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                   {[
-                    'Logotipo principal e variações',
-                    'Arquivos para web e impressão',
-                    'Paleta de cores e tipografia oficial',
-                    'Ícone para perfil de WhatsApp e redes'
+                    '1 conceito exclusivo + 2 rodadas de revisão',
+                    'Arquivos vetorizados em SVG e PNG alta definição',
+                    'Opção de Identidade Básica com paleta e tipografia',
+                    'Sem registro de marca no INPI'
                   ].map((item, idx) => (
                     <div key={idx} className="flex items-center gap-2.5 text-xs sm:text-sm">
                       <div className={`w-5 h-5 rounded-full ${activeTheme.accentPill} flex items-center justify-center shrink-0`}>
@@ -133,30 +136,52 @@ export function ServicesPage({
                 </div>
               </div>
 
-              {/* Action Box */}
-              <div className="w-full lg:w-80 shrink-0 flex flex-col items-center gap-3 p-6 rounded-2xl bg-black/5 dark:bg-white/5 border border-zinc-200/20 dark:border-zinc-800/40">
-                <span className={`text-xs font-bold uppercase tracking-wider ${activeTheme.textMuted} text-center`}>
-                  Investimento Sob Medida
-                </span>
-                <p className={`text-xs ${activeTheme.textSecondary} text-center leading-relaxed`}>
-                  Projetos personalizados para autônomos, pequenas empresas e renovação de marcas existentes.
-                </p>
+              {/* Action Box with 2 options */}
+              <div className="w-full lg:w-96 shrink-0 flex flex-col gap-4 p-6 rounded-2xl bg-black/5 dark:bg-white/5 border border-zinc-200/20 dark:border-zinc-800/40">
+                {/* Option 1: Logomarca */}
+                <div className="p-4 rounded-xl bg-black/5 dark:bg-white/5 border border-zinc-200/20 dark:border-zinc-800/40 space-y-2">
+                  <div className="flex items-baseline justify-between">
+                    <span className={`font-black text-sm ${activeTheme.textPrimary}`}>Logomarca Avulsa</span>
+                    <span className={`font-black text-lg ${activeTheme.accentText}`}>R$ 249</span>
+                  </div>
+                  <p className={`text-[11px] ${activeTheme.textMuted}`}>
+                    1 conceito, 2 revisões, PNG/SVG alta definição, sem registro.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenMaia('Criação de Logomarca')}
+                    className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current flex items-center justify-center gap-1.5 cursor-pointer`}
+                  >
+                    <Bot size={14} />
+                    <span>Contratar Logomarca</span>
+                  </button>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() => window.location.assign(maiaQuoteUrl("Logomarca e identidade visual"))}
-                  className={`w-full py-4 px-6 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2.5 text-sm sm:text-base cursor-pointer hover:shadow-cyan-500/25`}
-                >
-                  <MessageCircle size={18} />
-                  <span>Consultar valor online</span>
-                </button>
+                {/* Option 2: Identidade Básica */}
+                <div className="p-4 rounded-xl bg-black/5 dark:bg-white/5 border border-zinc-200/20 dark:border-zinc-800/40 space-y-2">
+                  <div className="flex items-baseline justify-between">
+                    <span className={`font-black text-sm ${activeTheme.textPrimary}`}>Identidade Básica</span>
+                    <span className={`font-black text-lg ${activeTheme.accentText}`}>R$ 449</span>
+                  </div>
+                  <p className={`text-[11px] ${activeTheme.textMuted}`}>
+                    Logo + paleta de cores + tipografia oficial + guia curto.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenMaia('Identidade Visual Básica')}
+                    className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs ${activeTheme.accentBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} flex items-center justify-center gap-1.5 cursor-pointer`}
+                  >
+                    <Bot size={14} />
+                    <span>Contratar Identidade Básica</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </section>
 
         {/* =========================================================================
-            SEÇÃO DE PLANOS DE ARTES PARA REDES SOCIAIS (3 CARDS)
+            SEÇÃO DE ARTES PARA REDES SOCIAIS & COMBOS AVULSOS
            ========================================================================= */}
         <section id="social-media" className="scroll-mt-28">
           <div className="text-center max-w-3xl mx-auto mb-12">
@@ -167,13 +192,13 @@ export function ServicesPage({
               Planos de artes para redes sociais
             </h2>
             <p className={`text-sm sm:text-base ${activeTheme.textSecondary}`}>
-              Criamos artes para feed, stories e carrosséis. Os planos não incluem publicação nem gerenciamento de perfis.
+              Criamos artes para feed, stories e carrosséis. Apenas criação visual; não inclui postagem nem gerenciamento de redes sociais.
             </p>
           </div>
 
           {/* 3 Cards Lado a Lado */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 items-stretch">
-            {/* 1. PLANO ESSENCIAL */}
+            {/* 1. ARTE ESTÁTICA AVULSA */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -183,22 +208,22 @@ export function ServicesPage({
             >
               <div>
                 <span className={`text-[11px] font-bold uppercase tracking-wider ${activeTheme.accentText} block mb-1`}>
-                  Presença & Ativação
+                  Demanda Pontual
                 </span>
                 <h3 className={`text-2xl font-black ${activeTheme.textPrimary} tracking-tight`}>
-                  Plano Essencial
+                  Arte Estática Avulsa
                 </h3>
 
                 {/* Price */}
                 <div className="my-5 p-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-zinc-200/20 dark:border-zinc-800/40">
                   <div className="flex items-baseline gap-1.5">
                     <span className={`text-3xl font-black ${activeTheme.textPrimary} tracking-tight`}>
-                      R$ 400
+                      R$ 49
                     </span>
-                    <span className={`text-xs font-bold ${activeTheme.textMuted}`}>/ mês</span>
+                    <span className={`text-xs font-bold ${activeTheme.textMuted}`}>/ peça</span>
                   </div>
                   <span className={`text-[11px] ${activeTheme.textSecondary} block mt-1`}>
-                    Sem taxa de adesão ou fidelidade
+                    1 formato por peça (Feed ou Stories)
                   </span>
                 </div>
 
@@ -210,13 +235,19 @@ export function ServicesPage({
                   <div className="flex items-start gap-2.5 text-xs sm:text-sm">
                     <CheckCircle2 size={16} className={`${activeTheme.accentText} shrink-0 mt-0.5`} />
                     <span className={activeTheme.textSecondary}>
-                      Criação de artes para serviços, avisos, datas comemorativas e promoções.
+                      1 arte personalizada para aviso, promoção ou serviço.
                     </span>
                   </div>
                   <div className="flex items-start gap-2.5 text-xs sm:text-sm">
                     <CheckCircle2 size={16} className={`${activeTheme.accentText} shrink-0 mt-0.5`} />
                     <span className={activeTheme.textSecondary}>
-                      Formato otimizado para Feed e Stories.
+                      Alta resolução pronta para postagem.
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-2.5 text-xs sm:text-sm">
+                    <CheckCircle2 size={16} className={`${activeTheme.accentText} shrink-0 mt-0.5`} />
+                    <span className={activeTheme.textSecondary}>
+                      Apenas criação; não inclui publicação ou gestão.
                     </span>
                   </div>
                 </div>
@@ -224,48 +255,113 @@ export function ServicesPage({
 
               <button
                 type="button"
-                onClick={() => handleContactMaia('Artes para redes sociais — Essencial')}
+                onClick={() => handleOpenMaia('Arte Estática Avulsa')}
                 className={`w-full py-4 px-4 rounded-2xl font-black text-xs sm:text-sm ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98`}
               >
-                <MessageCircle size={16} />
-                <span>Contratar Plano Essencial</span>
+                <Bot size={16} />
+                <span>Pedir Arte Avulsa</span>
               </button>
             </motion.div>
 
-            {/* 2. PLANO INTERMEDIÁRIO (DESTACADO COMO "MAIS POPULAR") */}
+            {/* 2. PACOTE COM 4 ARTES */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.3, delay: 0.1 }}
+              className={`flex flex-col justify-between rounded-3xl p-7 ${activeTheme.cardBg} border ${activeTheme.cardBorder} hover:${activeTheme.accentBorder} transition-all duration-300 shadow-lg`}
+            >
+              <div>
+                <span className={`text-[11px] font-bold uppercase tracking-wider ${activeTheme.accentText} block mb-1`}>
+                  Lote Promocional
+                </span>
+                <h3 className={`text-2xl font-black ${activeTheme.textPrimary} tracking-tight`}>
+                  Pacote com 4 Artes
+                </h3>
+
+                {/* Price */}
+                <div className="my-5 p-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-zinc-200/20 dark:border-zinc-800/40">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className={`text-3xl font-black ${activeTheme.textPrimary} tracking-tight`}>
+                      R$ 149
+                    </span>
+                    <span className={`text-xs font-bold ${activeTheme.textMuted}`}>/ pacote</span>
+                  </div>
+                  <span className={`text-[11px] ${activeTheme.textSecondary} block mt-1`}>
+                    1 formato por peça • 1 revisão agrupada
+                  </span>
+                </div>
+
+                {/* Checklist */}
+                <div className="space-y-3 mb-6">
+                  <span className={`text-xs font-bold uppercase tracking-wider ${activeTheme.textPrimary} block mb-1`}>
+                    O que está incluso:
+                  </span>
+                  <div className="flex items-start gap-2.5 text-xs sm:text-sm font-semibold">
+                    <CheckCircle2 size={16} className={`${activeTheme.accentText} shrink-0 mt-0.5`} />
+                    <span className={activeTheme.textPrimary}>
+                      4 artes estáticas em alta definição.
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-2.5 text-xs sm:text-sm">
+                    <CheckCircle2 size={16} className={`${activeTheme.accentText} shrink-0 mt-0.5`} />
+                    <span className={activeTheme.textSecondary}>
+                      1 rodada de revisão agrupada para o pacote.
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-2.5 text-xs sm:text-sm">
+                    <CheckCircle2 size={16} className={`${activeTheme.accentText} shrink-0 mt-0.5`} />
+                    <span className={activeTheme.textSecondary}>
+                      Apenas criação visual; sem gestão de perfis.
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleOpenMaia('Pacote com 4 Artes')}
+                className={`w-full py-4 px-4 rounded-2xl font-black text-xs sm:text-sm ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98`}
+              >
+                <Bot size={16} />
+                <span>Escolher Pacote 4 Artes</span>
+              </button>
+            </motion.div>
+
+            {/* 3. COMBO COMECE ONLINE (DESTACADO) */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.3, delay: 0.2 }}
               className={`relative flex flex-col justify-between rounded-3xl p-7 ${activeTheme.cardBg} border-2 ${activeTheme.accentBorder} ${activeTheme.accentShadow} transition-all duration-300 shadow-2xl md:-translate-y-3`}
             >
               {/* Badge Mais Popular */}
               <div className="absolute -top-4 left-1/2 -translate-x-1/2">
                 <span className={`px-4 py-1.5 ${activeTheme.accentBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black text-xs uppercase tracking-wider rounded-full shadow-lg flex items-center gap-1.5`}>
                   <Sparkles size={14} />
-                  Mais Popular ⭐
+                  Melhor Escolha ⭐
                 </span>
               </div>
 
               <div>
                 <span className={`text-[11px] font-bold uppercase tracking-wider ${activeTheme.accentText} block mb-1 mt-1`}>
-                  Consistência & Crescimento
+                  Combo Completo Inicial
                 </span>
                 <h3 className={`text-2xl font-black ${activeTheme.textPrimary} tracking-tight`}>
-                  Plano Intermediário
+                  Combo Comece Online
                 </h3>
 
                 {/* Price */}
                 <div className={`my-5 p-4 rounded-2xl ${activeTheme.accentPill} border border-current/20`}>
                   <div className="flex items-baseline gap-1.5">
                     <span className={`text-3xl font-black ${activeTheme.textPrimary} tracking-tight`}>
-                      R$ 800
+                      R$ 699
                     </span>
-                    <span className={`text-xs font-bold ${activeTheme.textMuted}`}>/ mês</span>
+                    <span className={`text-xs font-bold ${activeTheme.textMuted}`}>/ valor único</span>
                   </div>
                   <span className={`text-[11px] font-bold ${activeTheme.accentText} block mt-1`}>
-                    Melhor custo-benefício para engajamento contínuo
+                    Avulsos: R$ 748. Combo: R$ 699. Economize R$ 49.
                   </span>
                 </div>
 
@@ -277,19 +373,19 @@ export function ServicesPage({
                   <div className="flex items-start gap-2.5 text-xs sm:text-sm font-semibold">
                     <CheckCircle2 size={16} className={`${activeTheme.accentText} shrink-0 mt-0.5`} />
                     <span className={activeTheme.textPrimary}>
-                      <strong>15 a 20 artes por mês</strong>
+                      <strong>Site Essencial</strong> com hospedagem inclusa.
                     </span>
                   </div>
                   <div className="flex items-start gap-2.5 text-xs sm:text-sm">
                     <CheckCircle2 size={16} className={`${activeTheme.accentText} shrink-0 mt-0.5`} />
                     <span className={activeTheme.textSecondary}>
-                      Inclui posts estáticos, artes em carrossel e conteúdos educativos.
+                      <strong>Criação de Logomarca</strong> em PNG/SVG alta definição.
                     </span>
                   </div>
                   <div className="flex items-start gap-2.5 text-xs sm:text-sm">
                     <CheckCircle2 size={16} className={`${activeTheme.accentText} shrink-0 mt-0.5`} />
                     <span className={activeTheme.textSecondary}>
-                      Padronização visual completa com a identidade da marca.
+                      <strong>4 Artes Estáticas</strong> para redes sociais (sem domínio incluso).
                     </span>
                   </div>
                 </div>
@@ -297,76 +393,11 @@ export function ServicesPage({
 
               <button
                 type="button"
-                onClick={() => handleContactMaia('Artes para redes sociais — Intermediário')}
+                onClick={() => handleOpenMaia('Combo Comece Online')}
                 className={`w-full py-4 px-4 rounded-2xl font-black text-xs sm:text-sm ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} ${activeTheme.accentShadow} transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 shadow-xl`}
               >
-                <MessageCircle size={16} />
-                <span>Escolher Plano Intermediário</span>
-              </button>
-            </motion.div>
-
-            {/* 3. PLANO AVANÇADO */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: 0.2 }}
-              className={`flex flex-col justify-between rounded-3xl p-7 ${activeTheme.cardBg} border ${activeTheme.cardBorder} hover:${activeTheme.accentBorder} transition-all duration-300 shadow-lg`}
-            >
-              <div>
-                <span className={`text-[11px] font-bold uppercase tracking-wider ${activeTheme.accentText} block mb-1`}>
-                  Volume Máximo & Autoridade
-                </span>
-                <h3 className={`text-2xl font-black ${activeTheme.textPrimary} tracking-tight`}>
-                  Plano Avançado
-                </h3>
-
-                {/* Price */}
-                <div className="my-5 p-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-zinc-200/20 dark:border-zinc-800/40">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className={`text-3xl font-black ${activeTheme.textPrimary} tracking-tight`}>
-                      R$ 1.200
-                    </span>
-                    <span className={`text-xs font-bold ${activeTheme.textMuted}`}>/ mês</span>
-                  </div>
-                  <span className={`text-[11px] ${activeTheme.textSecondary} block mt-1`}>
-                    Produção ilimitada sob demanda para empresas ativas
-                  </span>
-                </div>
-
-                {/* Checklist */}
-                <div className="space-y-3 mb-6">
-                  <span className={`text-xs font-bold uppercase tracking-wider ${activeTheme.textPrimary} block mb-1`}>
-                    O que está incluso:
-                  </span>
-                  <div className="flex items-start gap-2.5 text-xs sm:text-sm font-semibold">
-                    <CheckCircle2 size={16} className={`${activeTheme.accentText} shrink-0 mt-0.5`} />
-                    <span className={activeTheme.textPrimary}>
-                      <strong>Sem limite de artes</strong> (produção contínua conforme a demanda da empresa).
-                    </span>
-                  </div>
-                  <div className="flex items-start gap-2.5 text-xs sm:text-sm">
-                    <CheckCircle2 size={16} className={`${activeTheme.accentText} shrink-0 mt-0.5`} />
-                    <span className={activeTheme.textSecondary}>
-                      Mix completo de carrosséis, infográficos educativos, avisos e campanhas.
-                    </span>
-                  </div>
-                  <div className="flex items-start gap-2.5 text-xs sm:text-sm">
-                    <CheckCircle2 size={16} className={`${activeTheme.accentText} shrink-0 mt-0.5`} />
-                    <span className={activeTheme.textSecondary}>
-                      Atendimento e prioridade de entrega por e-mail.
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleContactMaia('Artes para redes sociais — Avançado')}
-                className={`w-full py-4 px-4 rounded-2xl font-black text-xs sm:text-sm ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98`}
-              >
-                <MessageCircle size={16} />
-                <span>Quero Plano Avançado</span>
+                <Bot size={16} />
+                <span>Quero Combo Comece Online</span>
               </button>
             </motion.div>
           </div>
@@ -384,7 +415,7 @@ export function ServicesPage({
               Planos de Criação de Sites Profissionais
             </h2>
             <p className={`text-sm sm:text-base ${activeTheme.textSecondary}`}>
-              Criação rápida com valor único, hospedagem inclusa, sem mensalidade fixa para os planos Essencial e Landing Page.
+              Criação rápida com valor transparente, hospedagem padrão inclusa e domínio próprio à parte.
             </p>
           </div>
 
@@ -399,88 +430,109 @@ export function ServicesPage({
         </section>
 
         {/* =========================================================================
-            OUTROS SERVIÇOS DIGITAIS ESTRATÉGICOS
+            OUTROS SERVIÇOS DIGITAIS E ADICIONAIS NA MAIA
            ========================================================================= */}
         <section id="outros-servicos" className="scroll-mt-28">
           <div className="text-center max-w-3xl mx-auto mb-12">
             <span className={`px-3.5 py-1 ${activeTheme.accentPill} rounded-full text-xs font-bold uppercase tracking-wider mb-3 inline-block`}>
-              SOLUÇÕES ADICIONAIS
+              SOLUÇÕES COMPLEMENTARES
             </span>
             <h2 className={`text-2xl sm:text-4xl font-black ${activeTheme.textPrimary} tracking-tight mb-2`}>
-              Mais Serviços para Impulsionar Seus Resultados
+              Serviços Avulsos & Adicionais Transparentes
             </h2>
             <p className={`text-xs sm:text-sm ${activeTheme.textSecondary}`}>
-              Soluções complementares pontuais ou contínuas para facilitar a sua operação.
+              Todos os preços oficiais aprovados pela ID Criações, sem surpresas no atendimento.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-            {/* Google Meu Negócio */}
-            <div className={`p-7 rounded-3xl ${activeTheme.cardBg} border ${activeTheme.cardBorder} flex flex-col justify-between shadow-sm hover:shadow-lg transition-all`}>
-              <div>
-                <div className={`w-11 h-11 rounded-2xl ${activeTheme.accentPill} flex items-center justify-center mb-4`}>
-                  <MapPin size={22} className={activeTheme.accentText} />
-                </div>
-                <h3 className={`text-lg font-black ${activeTheme.textPrimary} mb-2`}>
-                  Otimização de Google Meu Negócio
-                </h3>
-                <p className={`text-xs sm:text-sm ${activeTheme.textSecondary} leading-relaxed mb-4`}>
-                  Estruturação completa do Perfil da sua Empresa para aparecer nas primeiras posições de busca local do Google e Google Maps.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleContactMaia('Perfil da Empresa no Google')}
-                className={`w-full py-3 rounded-xl font-bold text-xs ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
-              >
-                <MessageCircle size={14} />
-                <span>Consultar Valor</span>
-              </button>
-            </div>
-
-            {/* Convites Interativos */}
+            {/* Convite Interativo */}
             <div className={`p-7 rounded-3xl ${activeTheme.cardBg} border ${activeTheme.cardBorder} flex flex-col justify-between shadow-sm hover:shadow-lg transition-all`}>
               <div>
                 <div className={`w-11 h-11 rounded-2xl ${activeTheme.accentPill} flex items-center justify-center mb-4`}>
                   <Mail size={22} className={activeTheme.accentText} />
                 </div>
-                <h3 className={`text-lg font-black ${activeTheme.textPrimary} mb-2`}>
-                  Convites Interativos para WhatsApp
-                </h3>
+                <div className="flex items-baseline justify-between mb-2">
+                  <h3 className={`text-lg font-black ${activeTheme.textPrimary}`}>
+                    Convite Interativo Digital
+                  </h3>
+                  <span className={`font-black text-sm ${activeTheme.accentText}`}>R$ 99</span>
+                </div>
                 <p className={`text-xs sm:text-sm ${activeTheme.textSecondary} leading-relaxed mb-4`}>
-                  Convites digitais clicáveis em alta resolução com botões de confirmação de presença (RSVP) e rota direta no Waze / Google Maps.
+                  1 evento, 1 revisão, botões para localização e confirmação de presença (RSVP) se suportados pelo modelo, sem painel administrativo.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => handleContactMaia('Convite digital')}
+                onClick={() => handleOpenMaia('Convite Interativo Digital')}
                 className={`w-full py-3 rounded-xl font-bold text-xs ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
               >
-                <MessageCircle size={14} />
-                <span>Consultar Valor</span>
+                <Bot size={14} />
+                <span>Pedir Convite Interativo</span>
               </button>
             </div>
 
-            {/* Hospedagem & E-mails Corporativos */}
+            {/* Perfil da Empresa no Google */}
             <div className={`p-7 rounded-3xl ${activeTheme.cardBg} border ${activeTheme.cardBorder} flex flex-col justify-between shadow-sm hover:shadow-lg transition-all`}>
               <div>
                 <div className={`w-11 h-11 rounded-2xl ${activeTheme.accentPill} flex items-center justify-center mb-4`}>
-                  <Globe size={22} className={activeTheme.accentText} />
+                  <MapPin size={22} className={activeTheme.accentText} />
                 </div>
-                <h3 className={`text-lg font-black ${activeTheme.textPrimary} mb-2`}>
-                  Hospedagem & E-mails Profissionais
-                </h3>
+                <div className="flex items-baseline justify-between mb-2">
+                  <h3 className={`text-lg font-black ${activeTheme.textPrimary}`}>
+                    Perfil da Empresa no Google
+                  </h3>
+                  <span className={`font-black text-sm ${activeTheme.accentText}`}>R$ 249</span>
+                </div>
                 <p className={`text-xs sm:text-sm ${activeTheme.textSecondary} leading-relaxed mb-4`}>
-                  Infraestrutura de nuvem segura com SSL grátis (HTTPS) e contas de e-mail corporativas no seu próprio domínio (contato@suaempresa.com.br).
+                  1 unidade elegível. Verificação depende do Google e do titular; sem garantia de aprovação/ranking, sem solicitação de senhas pessoais.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => handleContactMaia('Hospedagem e e-mail profissional')}
+                onClick={() => handleOpenMaia('Perfil da Empresa no Google')}
                 className={`w-full py-3 rounded-xl font-bold text-xs ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
               >
-                <MessageCircle size={14} />
-                <span>Consultar Valor</span>
+                <Bot size={14} />
+                <span>Configurar Perfil Google</span>
+              </button>
+            </div>
+
+            {/* Adicionais na Maia */}
+            <div className={`p-7 rounded-3xl ${activeTheme.cardBg} border ${activeTheme.cardBorder} flex flex-col justify-between shadow-sm hover:shadow-lg transition-all`}>
+              <div>
+                <div className={`w-11 h-11 rounded-2xl ${activeTheme.accentPill} flex items-center justify-center mb-4`}>
+                  <PackagePlus size={22} className={activeTheme.accentText} />
+                </div>
+                <h3 className={`text-lg font-black ${activeTheme.textPrimary} mb-2`}>
+                  Adicionais na Maia
+                </h3>
+                <ul className={`text-xs ${activeTheme.textSecondary} space-y-1.5 mb-4`}>
+                  <li className="flex justify-between">
+                    <span>• Página simples extra:</span>
+                    <strong className={activeTheme.textPrimary}>R$ 149</strong>
+                  </li>
+                  <li className="flex justify-between">
+                    <span>• Lote 10 produtos (dados/fotos):</span>
+                    <strong className={activeTheme.textPrimary}>R$ 99</strong>
+                  </li>
+                  <li className="flex justify-between">
+                    <span>• Config. 1 caixa de e-mail:</span>
+                    <strong className={activeTheme.textPrimary}>R$ 79</strong>
+                  </li>
+                  <li className="flex justify-between">
+                    <span>• Manutenção avulsa até 1h:</span>
+                    <strong className={activeTheme.textPrimary}>R$ 89</strong>
+                  </li>
+                </ul>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleOpenMaia('Serviços Adicionais')}
+                className={`w-full py-3 rounded-xl font-bold text-xs ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
+              >
+                <Bot size={14} />
+                <span>Consultar Adicionais com a Maia</span>
               </button>
             </div>
           </div>
@@ -493,22 +545,22 @@ export function ServicesPage({
           <div className={`p-8 sm:p-12 rounded-3xl ${activeTheme.cardBg} border ${activeTheme.accentBorder} text-center relative overflow-hidden shadow-2xl`}>
             <div className="relative z-10 space-y-4">
               <span className={`px-3.5 py-1 ${activeTheme.accentPill} rounded-full text-xs font-bold uppercase tracking-wider inline-block`}>
-                Atendimento Personalizado
+                Atendimento Oficial ID Criações
               </span>
               <h3 className={`text-2xl sm:text-3xl font-black ${activeTheme.textPrimary} tracking-tight`}>
-                Precisa de um Pacote Sob Medida para o Seu Negócio?
+                Dúvidas sobre o escopo ideal para sua empresa?
               </h3>
               <p className={`text-xs sm:text-sm ${activeTheme.textSecondary} max-w-xl mx-auto`}>
-                Combine criação de site, logomarca e criação mensal de artes para redes sociais em uma condição especial pensada para a sua empresa.
+                Fale agora com a Maia dentro do site ou envie seus dados pelo briefing para receber atendimento pelo e-mail institucional <strong>idcriacoes7@gmail.com</strong>.
               </p>
               <div className="pt-2">
                 <button
                   type="button"
-                  onClick={() => window.location.assign(maiaQuoteUrl())}
+                  onClick={() => handleOpenMaia('Consultoria Geral / Orçamento')}
                   className={`inline-flex items-center gap-2.5 px-8 py-4 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black rounded-2xl shadow-xl transition-all cursor-pointer active:scale-95`}
                 >
-                  <MessageCircle size={18} />
-                  <span>Pedir proposta online</span>
+                  <Bot size={18} />
+                  <span>Falar com a Maia Agora</span>
                 </button>
               </div>
             </div>

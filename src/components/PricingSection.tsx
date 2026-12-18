@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Check, Sparkles, MessageCircle, Edit, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, Sparkles, Bot, Edit, ChevronDown, ChevronUp } from 'lucide-react';
 import { EditablePricingPlan } from '../admin/adminTypes';
 import { ThemeConfig } from '../theme';
 
@@ -45,7 +45,7 @@ export function PricingSection({
             )}
           </div>
           <h2 className={`text-3xl md:text-5xl font-black ${activeTheme.textPrimary} tracking-tight mb-4`}>
-            Planos com Desenvolvimento & Manutenção Inclusa
+            Planos de Criação & Desenvolvimento de Sites
           </h2>
           <p className={`text-sm sm:text-base ${activeTheme.textSecondary}`}>
             Sem taxas escondidas. Criação sob medida, manutenção flexível, hospedagem inclusa e domínio à parte.
@@ -191,7 +191,7 @@ export function PricingSection({
                       : `${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current`
                   }`}
                 >
-                  <MessageCircle size={16} />
+                  <Bot size={16} />
                   <span>{plan.ctaText || 'Contratar Este Plano'}</span>
                 </button>
               </motion.div>

@@ -1,7 +1,6 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Building2, Target, Heart, Award, ShieldCheck, Sparkles, MessageCircle, Clock } from 'lucide-react';
+import { X, Building2, Target, Heart, Award, ShieldCheck, Sparkles, Bot, Clock } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { MAIA_CHAT_URL } from '../data';
 
 export function InstitutionalModal({
   isOpen,
@@ -66,7 +65,7 @@ export function InstitutionalModal({
                 <span>Nossa Missão & Propósito</span>
               </div>
               <p className={`text-sm ${activeTheme.textSecondary} leading-relaxed`}>
-                Descomplicar a presença online de autônomos, comércios e empresas, entregando sites rápidos, limpos e funcionais que geram resultados reais no WhatsApp, sem burocracia ou taxas abusivas.
+                Descomplicar a presença online de autônomos, comércios e empresas, entregando sites rápidos, limpos e funcionais focados em atendimento ágil no WhatsApp, sem burocracia ou taxas abusivas.
               </p>
             </div>
 
@@ -115,13 +114,17 @@ export function InstitutionalModal({
                 <h4 className="font-black text-lg">Pronto para transformar sua presença digital?</h4>
                 <p className="text-xs opacity-90 mt-0.5">Fale agora mesmo com nossa equipe e inicie seu projeto hoje.</p>
               </div>
-              <a
-                href={MAIA_CHAT_URL}
-                className={`px-6 py-3 rounded-2xl ${activeTheme.isLight ? 'bg-slate-900 text-white hover:bg-slate-800' : 'bg-white text-zinc-950 hover:bg-zinc-100'} font-black text-xs transition-all hover:scale-105 flex items-center gap-2 shrink-0 shadow-md`}
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  window.dispatchEvent(new CustomEvent('open-global-maia', { detail: { service: 'Consultoria Geral / Orçamento' } }));
+                }}
+                className={`px-6 py-3 rounded-2xl ${activeTheme.isLight ? 'bg-slate-900 text-white hover:bg-slate-800' : 'bg-white text-zinc-950 hover:bg-zinc-100'} font-black text-xs transition-all hover:scale-105 flex items-center gap-2 shrink-0 shadow-md cursor-pointer`}
               >
-                <MessageCircle size={15} />
+                <Bot size={15} />
                 <span>Conversar com a Maia</span>
-              </a>
+              </button>
             </div>
           </div>
         </motion.div>

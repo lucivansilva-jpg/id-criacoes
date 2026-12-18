@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from './firebase';
-import { WEBSITE_MODELS, maiaQuoteUrl } from './data';
+import { WEBSITE_MODELS } from './data';
 import { WebsiteModel } from './types';
 import { ThemeMode, THEMES } from './theme';
 import { AdminAuthModal } from './admin/AdminAuthModal';
@@ -36,14 +36,46 @@ import { IframePreviewModal } from './components/IframePreviewModal';
 import { InstitutionalModal } from './components/InstitutionalModal';
 import { ServicesPage } from './components/ServicesPage';
 import { ModelsPage } from './components/ModelsPage';
+import { PrivateProposalAcceptanceModal } from './components/PrivateProposalAcceptanceModal';
+import { IdMaiaChatModal } from './components/IdMaiaChatModal';
 
 export function App() {
+  const [isGlobalMaiaOpen, setIsGlobalMaiaOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const handleOpenMaia = (e: any) => {
+      const svc = e.detail?.service || '';
+      if (svc) {
+        setFormData(prev => ({ ...prev, preferredModel: svc }));
+      }
+      setIsGlobalMaiaOpen(true);
+    };
+    window.addEventListener('open-global-maia', handleOpenMaia);
+
+    // Handle direct query param links such as /?atendimento=maia&servico=...
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const atendimento = (params.get('atendimento') || '').toLowerCase();
+      const servico = params.get('servico') || '';
+      if (atendimento === 'maia') {
+        if (servico) {
+          setFormData(prev => ({ ...prev, preferredModel: servico }));
+        }
+        setIsGlobalMaiaOpen(true);
+      }
+    }
+
+    return () => {
+      window.removeEventListener('open-global-maia', handleOpenMaia);
+    };
+  }, []);
   // Navigation view state ('home' | 'servicos' | 'modelos')
   const [currentView, setCurrentView] = useState<'home' | 'servicos' | 'modelos'>(() => {
     if (typeof window !== 'undefined') {
       const path = window.location.pathname.toLowerCase();
-      if (path.includes('servicos')) return 'servicos';
-      if (path.includes('modelos')) return 'modelos';
+      const viewParam = new URLSearchParams(window.location.search).get('view')?.toLowerCase();
+      if (path.includes('servicos') || viewParam === 'servicos') return 'servicos';
+      if (path.includes('modelos') || viewParam === 'modelos') return 'modelos';
     }
     return 'home';
   });
@@ -89,13 +121,19 @@ export function App() {
 
   // Institutional Modal State ("Quem Somos" / "Missão")
   const [showInstitutionalModal, setShowInstitutionalModal] = useState<boolean>(false);
+  const [showPrivateProposalModal, setShowPrivateProposalModal] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return window.location.search.includes('preview=proposta');
+    }
+    return false;
+  });
 
   // Traditional Briefing Form Data State
   const [formData, setFormData] = useState({
     companyName: '',
     industry: '',
     preferredModel: '',
-    goal: 'Receber Orçamentos no WhatsApp',
+    goal: 'Receber contatos no meu futuro site',
     notes: ''
   });
 
@@ -151,21 +189,14 @@ export function App() {
     }
   };
 
-  useEffect(() => {
-    if (currentView !== 'home') return;
-    const id = window.location.hash.slice(1);
-    if (!['hero', 'processo', 'beneficios', 'briefing', 'faq', 'vitrine', 'planos'].includes(id)) return;
-    const frame = window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
-    return () => window.cancelAnimationFrame(frame);
-  }, [currentView]);
-
   // Listen for browser popstate
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname.toLowerCase();
-      if (path.includes('servicos')) {
+      const viewParam = new URLSearchParams(window.location.search).get('view')?.toLowerCase();
+      if (path.includes('servicos') || viewParam === 'servicos') {
         setCurrentView('servicos');
-      } else if (path.includes('modelos')) {
+      } else if (path.includes('modelos') || viewParam === 'modelos') {
         setCurrentView('modelos');
       } else {
         setCurrentView('home');
@@ -177,7 +208,7 @@ export function App() {
 
   const handleNavigate = (view: 'home' | 'servicos' | 'modelos') => {
     setCurrentView(view);
-    const targetPath = view === 'servicos' ? '/servicos.html' : view === 'modelos' ? '/modelos.html' : '/';
+    const targetPath = view === 'servicos' ? '/servicos.html' : view === 'modelos' ? '/?view=modelos' : '/';
     try {
       window.history.pushState(null, '', targetPath);
     } catch {
@@ -188,11 +219,13 @@ export function App() {
 
   const handleOrderModel = (modelTitle: string) => {
     setSelectedPreviewModel(null);
-    window.location.assign(maiaQuoteUrl(modelTitle));
+    setFormData(prev => ({ ...prev, preferredModel: `Modelo: ${modelTitle}` }));
+    setIsGlobalMaiaOpen(true);
   };
 
   const handleSelectPlan = (planName: string) => {
-    window.location.assign(maiaQuoteUrl(planName));
+    setFormData(prev => ({ ...prev, preferredModel: `Plano: ${planName}` }));
+    setIsGlobalMaiaOpen(true);
   };
 
   const categories: string[] = ['Todos', ...(Array.from(new Set(models.map(m => String(m.category)))) as string[])];
@@ -207,6 +240,7 @@ export function App() {
             if (tab) setDashboardTab(tab);
             setShowAdminDashboard(true);
           }}
+          onOpenProposalPreview={() => setShowPrivateProposalModal(true)}
           onLogout={handleLogout}
           inlineEditMode={inlineEditMode}
           onToggleInlineEdit={() => setInlineEditMode(!inlineEditMode)}
@@ -384,6 +418,22 @@ export function App() {
           initialTab={dashboardTab}
         />
       )}
+
+      {/* Private Proposal & Acceptance Preview Modal */}
+      <PrivateProposalAcceptanceModal
+        isOpen={showPrivateProposalModal}
+        onClose={() => setShowPrivateProposalModal(false)}
+        activeTheme={activeTheme}
+      />
+
+      {/* Global Maia Chat Modal */}
+      <IdMaiaChatModal
+        isOpen={isGlobalMaiaOpen}
+        onClose={() => setIsGlobalMaiaOpen(false)}
+        activeTheme={activeTheme}
+        formData={formData}
+        setFormData={setFormData}
+      />
     </div>
   );
 }

@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronDown, HelpCircle, MessageCircle, ArrowRight } from 'lucide-react';
+import { ChevronDown, Bot } from 'lucide-react';
 import { ThemeConfig } from '../theme';
-import { MAIA_CHAT_URL } from '../data';
 
 export function FAQSection({ activeTheme }: { activeTheme: ThemeConfig }) {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
@@ -10,19 +9,19 @@ export function FAQSection({ activeTheme }: { activeTheme: ThemeConfig }) {
   const faqs = [
     {
       q: 'Quanto tempo leva para o meu site ficar pronto e publicado?',
-      a: 'Nosso prazo padrão para modelos da vitrine ou landing pages personalizadas é de 48h a 72h úteis após o envio das informações básicas (textos, logo e fotos). Projetos complexos com catálogo e delivery levam em média de 4 a 7 dias úteis.'
+      a: 'O prazo é alinhado na proposta com a Maia conforme a fila de produção e após o envio completo de textos, logo e fotos. Projetos mais simples têm entrega ágil, enquanto catálogos e institucionais seguem o cronograma definido antes da contratação.'
     },
     {
-      q: 'Como funciona o investimento único e os custos de manutenção?',
-      a: 'O valor de desenvolvimento é pago apenas uma vez para a criação, design e programação do site. Nos planos Essencial e Landing Page, não há qualquer mensalidade fixa obrigatória. Nos planos com suporte contínuo (Catálogo & Delivery e Site Institucional), a manutenção cobre hospedagem em nuvem, certificado SSL grátis, backups e atualizações contínuas.'
+      q: 'Como funciona o pagamento único e a manutenção?',
+      a: 'Nos planos Site Essencial (R$ 350) e Landing Page (R$ 800), o pagamento é único e não há mensalidade fixa obrigatória, com hospedagem padrão inclusa. No Catálogo Digital & Delivery (R$ 1.500 de criação + R$ 150/mês), a manutenção mensal cobre hospedagem padrão e até 10 atualizações simples/mês sem acúmulo. No Institucional (a partir de R$ 3.500), o valor e a manutenção são definidos somente sob proposta.'
     },
     {
       q: 'Eu preciso ter um domínio próprio (ex: www.minhaempresa.com.br)?',
-      a: 'Sim, recomendamos ter seu domínio próprio para transmitir máxima credibilidade à sua marca. O registro do domínio é contratado à parte e nós realizamos 100% da configuração técnica de DNS e apontamento de servidores para você sem nenhum custo adicional.'
+      a: 'O domínio próprio é opcional e sempre contratado/renovado à parte pelo titular. Quando você possui um domínio, realizamos a configuração técnica de DNS para apontar para a hospedagem padrão.'
     },
     {
-      q: 'O site funciona perfeitamente em celulares e no WhatsApp?',
-      a: 'Com certeza! Mais de 85% dos acessos de clientes acontecem em smartphones. Todos os nossos sites são desenhados com metodologia Mobile-First, carregam em menos de 1 segundo e contam com botões inteligentes que direcionam o cliente para o seu WhatsApp com mensagem pré-formatada para fechar negócios.'
+      q: 'O site funciona em celulares e encaminha pedidos ao WhatsApp do meu negócio?',
+      a: 'Sim. Todos os sites seguem layout responsivo Mobile-First e podem incluir botão de contato ou envio de itens selecionados para o WhatsApp do próprio estabelecimento. Já o orçamento e atendimento comercial com a ID Criações acontecem exclusivamente com a Maia aqui no site.'
     }
   ];
 
@@ -97,16 +96,17 @@ export function FAQSection({ activeTheme }: { activeTheme: ThemeConfig }) {
               Ainda tem alguma dúvida específica?
             </h4>
             <p className={`text-xs sm:text-sm ${activeTheme.textMuted} mt-1`}>
-              Converse com a Maia para tirar dúvidas sobre o seu projeto.
+              Nossa consultora virtual Maia está pronta para esclarecer qualquer detalhe técnico ou comercial.
             </p>
           </div>
-          <a
-            href={MAIA_CHAT_URL}
-            className={`px-6 py-3.5 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-bold rounded-xl text-xs sm:text-sm transition-all ${activeTheme.accentShadow} active:scale-95 flex items-center gap-2 shrink-0`}
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('open-global-maia', { detail: { service: 'Dúvidas FAQ' } }))}
+            className={`px-6 py-3.5 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-bold rounded-xl text-xs sm:text-sm transition-all ${activeTheme.accentShadow} active:scale-95 flex items-center gap-2 shrink-0 cursor-pointer`}
           >
-            <MessageCircle size={16} />
-            <span>Tirar dúvida com a Maia</span>
-          </a>
+            <Bot size={16} />
+            <span>Tirar Dúvida com a Maia</span>
+          </button>
         </div>
       </div>
     </section>

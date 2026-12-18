@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Globe, ExternalLink, MessageCircle, X, Monitor, Tablet, Smartphone, Share2, Check } from 'lucide-react';
+import { Globe, ExternalLink, Bot, X, Monitor, Tablet, Smartphone, Share2, Check } from 'lucide-react';
 import { WebsiteModel } from '../types';
 import { ThemeConfig } from '../theme';
 
@@ -95,9 +95,9 @@ export function IframePreviewModal({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <span className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${activeTheme.accentPill} whitespace-nowrap`}>
-                  {model.category}
+                  Modelo · {model.category}
                 </span>
-                <span className={`text-[11px] sm:text-xs ${activeTheme.textMuted} hidden md:inline`}>Modo de Visualização</span>
+                <span className={`text-[11px] sm:text-xs ${activeTheme.textMuted} hidden md:inline`}>Demonstração de Modelo</span>
               </div>
               <h3 className={`text-xs sm:text-base font-bold ${activeTheme.textPrimary} truncate`}>{model.title}</h3>
             </div>
@@ -183,11 +183,12 @@ export function IframePreviewModal({
             <button
               type="button"
               onClick={() => onOrder(model.title)}
+              title="Solicitar este modelo com a Maia dentro do site"
               className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} font-black text-xs sm:text-sm rounded-xl transition-all ${activeTheme.accentShadow} active:scale-95 cursor-pointer whitespace-nowrap`}
             >
-              <MessageCircle size={15} className="sm:w-4 sm:h-4 shrink-0" />
-              <span className="hidden xs:inline sm:inline">Quero este modelo</span>
-              <span className="xs:hidden sm:hidden">Pedir Site</span>
+              <Bot size={15} className="sm:w-4 sm:h-4 shrink-0" />
+              <span className="hidden xs:inline sm:inline">Solicitar com a Maia</span>
+              <span className="xs:hidden sm:hidden">Falar com a Maia</span>
             </button>
 
             <button

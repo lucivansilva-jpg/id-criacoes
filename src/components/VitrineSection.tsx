@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { 
   Eye, 
   ExternalLink, 
-  MessageCircle, 
+  Bot, 
   Edit, 
   Globe, 
   Layout, 
@@ -55,7 +55,7 @@ export function VitrineSection({
     if (onNavigate) {
       onNavigate('modelos');
     } else {
-      window.location.href = '/modelos.html';
+      window.location.href = '/?view=modelos#vitrine';
     }
   };
 
@@ -107,7 +107,7 @@ export function VitrineSection({
     window.open(demoUrl, '_blank', 'noopener,noreferrer');
   };
 
-  // WhatsApp order click
+  // Maia order click
   const handleOrderClick = (e: React.MouseEvent, title: string) => {
     e.stopPropagation();
     if (isMarqueeActive) {
@@ -197,9 +197,9 @@ export function VitrineSection({
           </div>
 
           {/* Badge Category Overlay */}
-          <div className="absolute bottom-3 left-3 z-10">
+          <div className="absolute bottom-3 left-3 z-10 flex items-center gap-1.5">
             <span className={`px-2.5 py-1 ${activeTheme.accentPill} backdrop-blur-md rounded-lg text-[10px] font-bold uppercase tracking-wider shadow-sm`}>
-              {model.category}
+              Modelo · {model.category}
             </span>
           </div>
         </div>
@@ -224,17 +224,17 @@ export function VitrineSection({
                 handleCardClick(model);
               }}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} border ${activeTheme.btnSecondaryBorder} hover:border-current transition-all cursor-pointer`}
-              title="Ver projeto na visualização interativa"
+              title="Ver modelo na visualização interativa"
             >
               <Eye size={14} />
-              <span>Ver ao Vivo</span>
+              <span>Ver demo</span>
             </button>
 
             <button
               type="button"
               onClick={(e) => handleDirectLinkClick(e, model.demoUrl)}
               className={`p-2.5 rounded-xl border ${activeTheme.btnSecondaryBorder} ${activeTheme.btnSecondaryBg} ${activeTheme.btnSecondaryText} hover:${activeTheme.accentText} transition-all cursor-pointer`}
-              title="Abrir site oficial em nova aba"
+              title="Abrir demonstração do modelo em nova aba"
             >
               <ExternalLink size={14} />
             </button>
@@ -243,10 +243,10 @@ export function VitrineSection({
               type="button"
               onClick={(e) => handleOrderClick(e, model.title)}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-black ${activeTheme.accentBg} ${activeTheme.accentHoverBg} ${activeTheme.isLight ? 'text-white' : 'text-zinc-950'} transition-all ${activeTheme.accentShadow} active:scale-95 cursor-pointer`}
-              title="Pedir este modelo via WhatsApp"
+              title="Solicitar este modelo falando com a Maia dentro do site"
             >
-              <MessageCircle size={14} />
-              <span>Quero este</span>
+              <Bot size={14} />
+              <span>Pedir com a Maia</span>
             </button>
           </div>
         </div>
@@ -278,14 +278,14 @@ export function VitrineSection({
             </div>
 
             <h2 className={`text-3xl md:text-5xl font-black ${activeTheme.textPrimary} tracking-tight`}>
-              Modelos Prontos de Alta Performance
+              Modelos Demonstrativos Prontos
             </h2>
             <p className={`text-sm sm:text-base ${activeTheme.textSecondary} mt-2 max-w-2xl`}>
               {isHomeHighlight
-                ? 'Conheça alguns dos nossos modelos em destaque. Todos são 100% personalizáveis com a identidade e fotos do seu negócio.'
+                ? 'Conheça alguns dos nossos modelos demonstrativos em destaque. Todos são personalizáveis com a identidade e fotos do seu negócio.'
                 : isMarqueeActive 
-                  ? 'Role continuamente pelos nossos modelos prontos. Passe o mouse ou clique em qualquer card para pausar e abrir o projeto ao vivo.'
-                  : `Exibindo modelos selecionados na categoria ${selectedCategory}. Clique em qualquer projeto para abrir a prévia ao vivo.`}
+                  ? 'Role continuamente pelos nossos modelos demonstrativos. Passe o mouse ou clique em qualquer card para pausar e abrir a demonstração.'
+                  : `Exibindo modelos demonstrativos na categoria ${selectedCategory}. Clique em qualquer item para abrir a prévia.`}
             </p>
           </div>
 

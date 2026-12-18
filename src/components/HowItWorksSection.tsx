@@ -24,38 +24,38 @@ export function HowItWorksSection({ activeTheme }: { activeTheme: ThemeConfig })
       step: '02',
       title: 'Personalização Express',
       subtitle: 'Design & Configuração',
-      prazo: 'Em até 48h',
-      description: 'Nossa equipe adapta as cores, logo, fotos, textos institucionais e integra o botão de WhatsApp diretamente com o seu número.',
+      prazo: 'Conforme plano',
+      description: 'Nossa equipe adapta as cores, logo, fotos, textos institucionais e configura o botão de contato para o WhatsApp ou canal do seu negócio.',
       details: [
         'Inserção de logotipo e identidade da marca',
-        'Otimização de textos e promessas de venda',
-        'Configuração do botão de WhatsApp personalizado'
+        'Organização de textos comerciais claros',
+        'Configuração do botão de contato para o seu negócio'
       ],
       icon: Zap
     },
     {
       step: '03',
-      title: 'Aprovação & Lançamento',
-      subtitle: 'Publicação na Nuvem',
-      prazo: 'No ar em 24h',
-      description: 'Você confere o site pronto no seu celular. Após sua aprovação 100% satisfeita, conectamos seu domínio próprio e publicamos na nuvem.',
+      title: 'Validação & Publicação',
+      subtitle: 'Publicação na Web',
+      prazo: 'Após aprovação',
+      description: 'Você confere a prévia do site no celular e no computador. Após sua validação, conectamos seu domínio próprio (quando contratado à parte) e publicamos.',
       details: [
-        'Teste completo em dispositivos móveis e desktop',
-        'Apontamento de domínio próprio (ex: .com.br)',
-        'Instalação de certificado SSL de segurança (HTTPS)'
+        'Conferência em dispositivos móveis e desktop',
+        'Apontamento de domínio próprio à parte (ex: .com.br)',
+        'Certificado SSL padrão (HTTPS)'
       ],
       icon: Rocket
     },
     {
       step: '04',
-      title: 'Suporte & Manutenção',
-      subtitle: 'Acompanhamento Contínuo',
-      prazo: 'Contínuo',
-      description: 'Hospedagem ultrarrápida na nuvem, certificado SSL grátis e suporte mensal incluso para seu site nunca sair do ar e estar sempre atualizado.',
+      title: 'Manutenção & Atualizações',
+      subtitle: 'Nos Planos Aplicáveis',
+      prazo: 'Mensal ou avulso',
+      description: 'Nos planos com manutenção mensal (como Catálogo & Delivery), inclui hospedagem padrão e até 10 atualizações simples/mês sem acúmulo. Nos planos avulsos, atualizações podem ser contratadas à parte.',
       details: [
-        'Atualização de preços, banners e produtos',
-        'Backups automáticos e monitoramento de segurança',
-        'Atendimento prioritário humanizado no WhatsApp'
+        'Atualizações simples dentro do limite mensal contratado',
+        'Hospedagem padrão inclusa conforme o plano',
+        'Atendimento online ID Criações via Maia e idcriacoes7@gmail.com'
       ],
       icon: CheckCircle2
     }
@@ -161,10 +161,10 @@ export function HowItWorksSection({ activeTheme }: { activeTheme: ThemeConfig })
                   {currentStep.step}
                 </span>
                 <span className={`text-sm font-bold ${activeTheme.textPrimary}`}>
-                  ID Criações • Processo Otimizado
+                  ID Criações • Fluxo Transparente
                 </span>
                 <span className={`text-xs ${activeTheme.textMuted} mt-1`}>
-                  Eficiência e agilidade comprovadas em cada entrega.
+                  Escopo, prazos e revisões alinhados antes do início.
                 </span>
               </div>
             </div>

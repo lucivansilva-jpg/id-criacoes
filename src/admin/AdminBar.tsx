@@ -8,7 +8,8 @@ import {
   Layers, 
   BarChart3, 
   ExternalLink,
-  ChevronDown
+  ChevronDown,
+  FileText
 } from 'lucide-react';
 import { AdminUser, AUTHORIZED_ADMIN_EMAIL } from './adminTypes';
 
@@ -16,6 +17,7 @@ interface AdminBarProps {
   user: AdminUser;
   onOpenDashboard: (tab?: 'metrics' | 'plans' | 'models' | 'hero' | 'leads') => void;
   onOpenTab?: (tab: 'metrics' | 'plans' | 'models' | 'hero' | 'leads') => void;
+  onOpenProposalPreview?: () => void;
   inlineEditMode: boolean;
   onToggleInlineEdit: () => void;
   onLogout: () => void;
@@ -25,6 +27,7 @@ export function AdminBar({
   user,
   onOpenDashboard,
   onOpenTab,
+  onOpenProposalPreview,
   inlineEditMode,
   onToggleInlineEdit,
   onLogout
@@ -87,6 +90,18 @@ export function AdminBar({
             <Layers size={13} className="text-cyan-400" />
             <span className="hidden sm:inline">Vitrine</span>
           </button>
+
+          {onOpenProposalPreview && (
+            <button
+              type="button"
+              onClick={onOpenProposalPreview}
+              className="px-2.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-cyan-300 hover:text-white rounded-lg font-semibold flex items-center gap-1.5 transition-colors cursor-pointer text-[11px]"
+              title="Abrir prévia privada de proposta e aceite"
+            >
+              <FileText size={13} />
+              <span className="hidden sm:inline">Prévia Proposta</span>
+            </button>
+          )}
 
           <button
             type="button"
