@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Retorno e verificação oficial de pagamento do plano Site Essencial (R$ 350,00) da ID Criações.">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Verificação do Pagamento | ID Criações</title>
+  <link rel="stylesheet" href="/orcamento/estilo.css">
+  <link rel="stylesheet" href="/comprar/estilo.css">
+</head>
+<body>
+  <header>
+    <nav class="container" aria-label="Navegação">
+      <a href="/" class="brand"><span class="mark" aria-hidden="true">ID</span>ID Criações</a>
+      <a href="/orcamento/?servico=site-essencial">Pedir orçamento</a>
+    </nav>
+  </header>
+
+  <main class="container success">
+    <section class="panel" aria-labelledby="titulo">
+      <span id="status-badge" class="badge badge--warn">Aguardando confirmação oficial</span>
+      <h1 id="titulo">Retorno recebido</h1>
+      <p id="status-message" class="intro">O retorno do navegador serve apenas como aviso. A confirmação depende exclusivamente da consulta oficial junto à InfinitePay.</p>
+
+      <div class="summary-box">
+        <div class="summary-row"><span>Pedido</span><strong id="order-code">—</strong></div>
+        <div class="summary-row"><span>Serviço</span><span>Site Essencial (R$ 350,00 · BRL)</span></div>
+        <div class="summary-row"><span>Status oficial</span><strong id="official-status">pending_verification</strong></div>
+        <div class="summary-row"><span>E-mail automático</span><span id="email-status">Inativo (sem transporte real)</span></div>
+        <div class="summary-row"><span>Entrega automática</span><span id="delivery-status">Inativa</span></div>
+      </div>
+
+      <div id="channel-notice" class="status-box status-box--blocked">
+        Confirmação de e-mail e entrega digital automáticas não estão ativas sem transporte real configurado. Em caso de dúvida, fale por e-mail informando apenas o código do pedido.
+      </div>
+
+      <div class="actions">
+        <button id="retry-btn" class="button" type="button" hidden>Verificar novamente</button>
+        <a class="button button--secondary" href="/orcamento/?servico=site-essencial">Abrir formulário de orçamento</a>
+        <a class="button button--secondary" href="mailto:idcriacoes7@gmail.com">Contatar ID Criações</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">ID Criações · Confirmação oficial por payment_check ou notificação assinada</footer>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var orderCode = (params.get('order_nsu') || params.get('orderCode') || '').trim();
+      var transactionNsu = (params.get('transaction_nsu') || params.get('transactionNsu') || '').trim();
+      var slug = (params.get('slug') || '').trim();
+
+      var badgeEl = document.getElementById('status-badge');
+      var titleEl = document.getElementById('titulo');
+      var msgEl = document.getElementById('status-message');
+      var orderCodeEl = document.getElementById('order-code');
+      var officialStatusEl = document.getElementById('official-status');
+      var emailStatusEl = document.getElementById('email-status');
+      var deliveryStatusEl = document.getElementById('delivery-status');
+      var noticeEl = document.getElementById('channel-notice');
+      var retryBtn = document.getElementById('retry-btn');
+
+      orderCodeEl.textContent = orderCode || 'Não informado na URL';
+
+      function renderResult(data) {
+        var status = (data && data.status) || 'pending_verification';
+        officialStatusEl.textContent = status;
+        emailStatusEl.textContent = data && data.emailAutomatedActive ? 'Ativo' : 'Inativo (sem transporte real)';
+        deliveryStatusEl.textContent = data && data.deliveryFunctionActive ? 'Ativa' : 'Inativa';
+
+        if (status === 'confirmed' && data && data.ok) {
+          badgeEl.textContent = 'Pagamento confirmado oficialmente';
+          badgeEl.className = 'badge badge--ok';
+          titleEl.textContent = 'Pagamento confirmado';
+          msgEl.textContent = data.message || 'Confirmação oficial concluída via payment_check.';
+          noticeEl.className = 'status-box status-box--ready';
+          retryBtn.hidden = true;
+        } else if (status === 'verification_mismatch') {
+          badgeEl.textContent = 'Divergência na verificação';
+          badgeEl.className = 'badge badge--warn';
+          titleEl.textContent = 'Verificação divergente';
+          msgEl.textContent = (data && data.message) || 'Os dados informados não conferem com a cobrança oficial.';
+          noticeEl.className = 'status-box status-box--error';
+          retryBtn.hidden = false;
+        } else {
+          badgeEl.textContent = 'Aguardando confirmação oficial';
+          badgeEl.className = 'badge badge--warn';
+          titleEl.textContent = 'Pagamento em verificação';
+          msgEl.textContent = (data && data.message) || 'Seu retorno foi registrado; aguardando liquidação oficial via payment_check ou conciliação.';
+          noticeEl.className = 'status-box status-box--blocked';
+          retryBtn.hidden = false;
+        }
+      }
+
+      function verifyPayment() {
+        if (!orderCode) {
+          renderResult({
+            status: 'pending_verification',
+            message: 'Código do pedido ausente na URL. Caso tenha efetuado pagamento, informe o código recebido à ID Criações.'
+          });
+          return;
+        }
+
+        retryBtn.disabled = true;
+        fetch('/api/infinitepay/confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderCode: orderCode,
+            transactionNsu: transactionNsu,
+            slug: slug
+          })
+        })
+          .then(function (res) { return res.json(); })
+          .then(renderResult)
+          .catch(function () {
+            renderResult({
+              status: 'pending_verification',
+              message: 'Não foi possível consultar o servidor agora. O pedido será conciliado pela conta oficial.'
+            });
+          })
+          .finally(function () {
+            retryBtn.disabled = false;
+          });
+      }
+
+      retryBtn.addEventListener('click', verifyPayment);
+      verifyPayment();
+    })();
+  </script>
+</body>
+</html>

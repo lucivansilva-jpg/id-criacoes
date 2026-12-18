@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compra condicionada à prontidão do servidor exclusivamente para o plano Site Essencial (R$ 350,00) da ID Criações.">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Site Essencial — Pagamento Online | ID Criações</title>
+  <link rel="stylesheet" href="/orcamento/estilo.css">
+  <link rel="stylesheet" href="/comprar/estilo.css">
+</head>
+<body>
+  <header>
+    <nav class="container" aria-label="Navegação">
+      <a href="/" class="brand"><span class="mark" aria-hidden="true">ID</span>ID Criações</a>
+      <a href="/orcamento/?servico=site-essencial">Pedir orçamento</a>
+    </nav>
+  </header>
+
+  <main class="container layout">
+    <section aria-labelledby="titulo">
+      <p class="eyebrow">Checkout Exclusivo · Site Essencial</p>
+      <h1 id="titulo">Site Essencial por R$ 350,00.</h1>
+      <p class="intro">Pagamento único referente à criação de 1 página responsiva em modelo, hospedagem padrão inclusa com SSL (HTTPS). Domínio próprio e renovações são à parte.</p>
+
+      <div class="summary-box" aria-label="Condições da proposta">
+        <div class="summary-row"><span>Serviço</span><strong>Site Essencial / Cartão Digital</strong></div>
+        <div class="summary-row"><span>Valor único</span><strong>R$ 350,00 (BRL)</strong></div>
+        <div class="summary-row"><span>Mensalidade fixa</span><span>Não possui</span></div>
+        <div class="summary-row"><span>Fornecedor</span><span>ID Criações · idcriacoes7@gmail.com</span></div>
+        <div class="summary-row"><span>Prazo oficial</span><span id="prazo-oficial">Consultando servidor...</span></div>
+        <div class="summary-row"><span>E-mail automático</span><span id="status-email">Inativo (sem transporte real)</span></div>
+        <div class="summary-row"><span>Entrega automática</span><span id="status-entrega">Inativa</span></div>
+      </div>
+
+      <p class="note-muted">Outros planos (Landing Page, Catálogo/Delivery, Site Institucional ou pacotes) seguem exclusivamente pelo fluxo de orçamento.</p>
+      <div class="actions">
+        <a class="button button--secondary" href="/orcamento/?servico=site-essencial">Pedir orçamento</a>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="form-titulo">
+      <span id="readiness-badge" class="badge badge--warn">Verificando prontidão...</span>
+      <h2 id="form-titulo">Aceite da Proposta &amp; Pagamento</h2>
+
+      <div id="readiness-box" class="status-box status-box--blocked" role="status" aria-live="polite">
+        <strong id="readiness-title">Compra bloqueada até concluir a verificação do servidor.</strong>
+        <ul id="readiness-blockers" class="blocker-list"></ul>
+      </div>
+
+      <form id="checkout-form" novalidate>
+        <div class="field">
+          <label for="nome">Seu nome ou empresa</label>
+          <input id="nome" name="nome" type="text" required minlength="2" maxlength="120" autocomplete="name" placeholder="Ex: Empresa Exemplo">
+        </div>
+        <div class="field">
+          <label for="email">Seu e-mail para contato</label>
+          <input id="email" name="email" type="email" required maxlength="160" autocomplete="email" placeholder="contato@empresa.com.br">
+        </div>
+
+        <div class="check-group">
+          <label class="check-item" for="acc-contract">
+            <input id="acc-contract" type="checkbox">
+            <span>Li e aceito o escopo do Site Essencial (1 página em modelo, 1 revisão, hospedagem padrão inclusa, domínio à parte).</span>
+          </label>
+          <label class="check-item" for="acc-total">
+            <input id="acc-total" type="checkbox">
+            <span>Confirmo o valor único de R$ 350,00 (BRL), sem cobrança recorrente automática.</span>
+          </label>
+          <label class="check-item" for="acc-conditions">
+            <input id="acc-conditions" type="checkbox">
+            <span>Estou ciente das condições comerciais e de que e-mail automático e entrega digital só atuam quando habilitados.</span>
+          </label>
+          <label class="check-item" for="acc-supplier">
+            <input id="acc-supplier" type="checkbox">
+            <span>Confirmo a identidade do fornecedor (ID Criações · idcriacoes7@gmail.com).</span>
+          </label>
+        </div>
+
+        <div id="feedback-box" class="status-box" hidden role="alert"></div>
+
+        <div class="actions">
+          <button id="buy-button" class="button" type="submit" disabled>Comprar Site Essencial (R$ 350)</button>
+          <a class="button button--secondary" href="/orcamento/?servico=site-essencial">Prefiro pedir orçamento</a>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="container">ID Criações · Pagamento processado externamente pela InfinitePay apenas quando liberado no servidor</footer>
+
+  <script>
+    (function () {
+      var readiness = { ready: false };
+      var isSubmitting = false;
+
+      var badgeEl = document.getElementById('readiness-badge');
+      var boxEl = document.getElementById('readiness-box');
+      var titleEl = document.getElementById('readiness-title');
+      var blockersEl = document.getElementById('readiness-blockers');
+      var prazoEl = document.getElementById('prazo-oficial');
+      var emailEl = document.getElementById('status-email');
+      var entregaEl = document.getElementById('status-entrega');
+      var buyBtn = document.getElementById('buy-button');
+      var formEl = document.getElementById('checkout-form');
+      var feedbackEl = document.getElementById('feedback-box');
+
+      var nomeInput = document.getElementById('nome');
+      var emailInput = document.getElementById('email');
+      var checks = [
+        document.getElementById('acc-contract'),
+        document.getElementById('acc-total'),
+        document.getElementById('acc-conditions'),
+        document.getElementById('acc-supplier')
+      ];
+
+      function allAccepted() {
+        return checks.every(function (c) { return c && c.checked; });
+      }
+
+      function fieldsValid() {
+        var name = (nomeInput.value || '').trim();
+        var email = (emailInput.value || '').trim();
+        return name.length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      }
+
+      function refreshButtonState() {
+        buyBtn.disabled = !(readiness.ready === true && allAccepted() && fieldsValid() && !isSubmitting);
+      }
+
+      function setFeedback(message, isError) {
+        feedbackEl.hidden = false;
+        feedbackEl.className = isError ? 'status-box status-box--error' : 'status-box status-box--ready';
+        feedbackEl.textContent = message;
+      }
+
+      function renderReadiness(data) {
+        readiness = data || { ready: false };
+        blockersEl.textContent = '';
+
+        prazoEl.textContent = data && data.approvedDeadlineText
+          ? data.approvedDeadlineText
+          : 'Pendente de aprovação no servidor';
+        emailEl.textContent = data && data.emailAutomatedActive
+          ? 'Ativo'
+          : 'Inativo (sem transporte real)';
+        entregaEl.textContent = data && data.deliveryFunctionActive
+          ? 'Ativa'
+          : 'Inativa';
+
+        if (data && data.ready === true) {
+          badgeEl.textContent = 'Pronto para compra';
+          badgeEl.className = 'badge badge--ok';
+          boxEl.className = 'status-box status-box--ready';
+          titleEl.textContent = 'Site Essencial habilitado no servidor. Preencha seus dados e marque os termos para pagar.';
+        } else {
+          badgeEl.textContent = 'Compra bloqueada';
+          badgeEl.className = 'badge badge--warn';
+          boxEl.className = 'status-box status-box--blocked';
+          titleEl.textContent = 'Compra desativada enquanto houver pré-requisitos obrigatórios pendentes:';
+          var list = (data && Array.isArray(data.blockers) && data.blockers.length > 0)
+            ? data.blockers
+            : ['Servidor não retornou prontidão completa para checkout.'];
+          list.forEach(function (msg) {
+            var li = document.createElement('li');
+            li.textContent = String(msg);
+            blockersEl.appendChild(li);
+          });
+        }
+
+        refreshButtonState();
+      }
+
+      nomeInput.addEventListener('input', refreshButtonState);
+      emailInput.addEventListener('input', refreshButtonState);
+      checks.forEach(function (c) { c.addEventListener('change', refreshButtonState); });
+
+      fetch('/api/infinitepay/status', { cache: 'no-store' })
+        .then(function (res) { return res.json(); })
+        .then(renderReadiness)
+        .catch(function () {
+          renderReadiness({
+            ready: false,
+            blockers: ['Não foi possível consultar a prontidão do servidor. Use o botão Pedir orçamento.']
+          });
+        });
+
+      formEl.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (buyBtn.disabled || isSubmitting || readiness.ready !== true) {
+          return;
+        }
+        isSubmitting = true;
+        refreshButtonState();
+        setFeedback('Registrando pedido no servidor e gerando link oficial...', false);
+
+        var randId = (window.crypto && window.crypto.randomUUID)
+          ? window.crypto.randomUUID()
+          : (String(Date.now()) + '-' + Math.random().toString(16).slice(2));
+
+        fetch('/api/infinitepay/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            serviceId: 'site-essencial',
+            proposalId: 'prop-' + randId,
+            idempotencyKey: 'idem-' + randId,
+            clientExpectedAmountCents: 35000,
+            customer: {
+              name: nomeInput.value.trim(),
+              email: emailInput.value.trim()
+            },
+            acceptance: {
+              contractAccepted: checks[0].checked,
+              totalAccepted: checks[1].checked,
+              conditionsReviewed: checks[2].checked,
+              supplierIdentityConfirmed: checks[3].checked,
+              acceptedTotalCents: 35000,
+              acceptedAt: new Date().toISOString()
+            }
+          })
+        })
+          .then(function (res) {
+            return res.json().then(function (payload) {
+              return { status: res.status, payload: payload };
+            });
+          })
+          .then(function (result) {
+            var data = result.payload || {};
+            if (result.status >= 200 && result.status < 300 && data.ok && data.checkoutUrl) {
+              try {
+                var parsed = new URL(data.checkoutUrl);
+                if (parsed.protocol === 'https:' && parsed.hostname.toLowerCase() === 'checkout.infinitepay.io') {
+                  window.location.assign(parsed.toString());
+                  return;
+                }
+              } catch (_e) {}
+              setFeedback('URL de checkout inválida retornada pelo servidor.', true);
+            } else {
+              setFeedback(data.message || 'Não foi possível iniciar o pagamento no servidor.', true);
+            }
+          })
+          .catch(function () {
+            setFeedback('Falha de comunicação ao registrar o pedido no servidor.', true);
+          })
+          .finally(function () {
+            isSubmitting = false;
+            refreshButtonState();
+          });
+      });
+    })();
+  </script>
+</body>
+</html>

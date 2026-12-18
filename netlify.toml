@@ -1,0 +1,52 @@
+[build]
+  command = "vite build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/infinitepay/status"
+  to = "/.netlify/functions/infinitepay-status"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/infinitepay/create"
+  to = "/.netlify/functions/infinitepay-create"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/infinitepay/webhook"
+  to = "/.netlify/functions/infinitepay-webhook"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/infinitepay/confirm"
+  to = "/.netlify/functions/infinitepay-confirm"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/infinitepay/reconcile"
+  to = "/.netlify/functions/infinitepay-reconcile"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/servicos"
+  to = "/servicos.html"
+  status = 200
+
+[[redirects]]
+  from = "/modelos"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/modelos.html"
+  to = "/index.html"
+  status = 200

@@ -10,6 +10,14 @@ interface PrivateProposalAcceptanceModalProps {
   activeTheme: ThemeConfig;
 }
 
+interface BridgeStatusState {
+  ready: boolean;
+  approvedDeadlineText?: string | null;
+  emailAutomatedActive?: boolean;
+  deliveryFunctionActive?: boolean;
+  blockers?: string[];
+}
+
 export function PrivateProposalAcceptanceModal({
   isOpen,
   onClose,
@@ -21,6 +29,9 @@ export function PrivateProposalAcceptanceModal({
   const [accepted, setAccepted] = useState<boolean>(false);
   const [customerName, setCustomerName] = useState<string>('');
   const [customerEmail, setCustomerEmail] = useState<string>('');
+  const [bridgeStatus, setBridgeStatus] = useState<BridgeStatusState | null>(null);
+  const [isStartingCheckout, setIsStartingCheckout] = useState<boolean>(false);
+  const [checkoutFeedback, setCheckoutFeedback] = useState<string>('');
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -31,12 +42,92 @@ export function PrivateProposalAcceptanceModal({
     }
   }, []);
 
+  useEffect(() => {
+    if (!isOpen || !isPrivate) return;
+    let active = true;
+    fetch('/api/infinitepay/status', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && typeof data.ready === 'boolean') {
+          setBridgeStatus(data as BridgeStatusState);
+        } else if (active) {
+          setBridgeStatus({ ready: false, blockers: ['Prontidão indisponível neste ambiente de prévia.'] });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setBridgeStatus({ ready: false, blockers: ['Prontidão indisponível neste ambiente de prévia.'] });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, isPrivate]);
+
   // Auto-uncheck acceptance whenever selected service or customer details change
   useEffect(() => {
     setAccepted(false);
-  }, [selectedServiceId]);
+    setCheckoutFeedback('');
+  }, [selectedServiceId, customerName, customerEmail]);
 
   if (!isOpen) return null;
+
+  const isSiteEssencialSelected = selectedServiceId === 'site-essencial';
+  const customerDataValid =
+    customerName.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim());
+  const canStartSiteEssencialCheckout =
+    isSiteEssencialSelected &&
+    Boolean(bridgeStatus?.ready) &&
+    accepted &&
+    customerDataValid &&
+    !isStartingCheckout;
+
+  const handleStartSiteEssencialPurchase = async () => {
+    if (!canStartSiteEssencialCheckout) return;
+    setIsStartingCheckout(true);
+    setCheckoutFeedback('');
+    try {
+      const randId =
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const res = await fetch('/api/infinitepay/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          serviceId: 'site-essencial',
+          proposalId: `prop-${randId}`,
+          idempotencyKey: `idem-${randId}`,
+          clientExpectedAmountCents: 35000,
+          customer: {
+            name: customerName.trim(),
+            email: customerEmail.trim()
+          },
+          acceptance: {
+            contractAccepted: accepted,
+            totalAccepted: accepted,
+            conditionsReviewed: accepted,
+            supplierIdentityConfirmed: accepted,
+            acceptedTotalCents: 35000,
+            acceptedAt: new Date().toISOString()
+          }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && typeof data.checkoutUrl === 'string') {
+        const parsed = new URL(data.checkoutUrl);
+        if (parsed.protocol === 'https:' && parsed.hostname.toLowerCase() === 'checkout.infinitepay.io') {
+          window.location.assign(parsed.toString());
+          return;
+        }
+      }
+      setCheckoutFeedback(data.message || 'Compra bloqueada até atender às condições do servidor.');
+    } catch {
+      setCheckoutFeedback('Não foi possível iniciar o pagamento neste ambiente.');
+    } finally {
+      setIsStartingCheckout(false);
+    }
+  };
 
   const currentService: CatalogServiceEntry | undefined = OFFICIAL_SERVICE_CATALOG.find(
     (s) => s.serviceId === selectedServiceId
@@ -222,24 +313,57 @@ export function PrivateProposalAcceptanceModal({
                   >
                     <div className="flex items-center justify-center gap-2 text-emerald-400 font-black text-sm">
                       <CheckCircle2 size={20} />
-                      <span>Aceite Registrado na Prévia Privada</span>
+                      <span>Aceite Registrado na Proposta</span>
                     </div>
-                    <div className="p-4 rounded-xl bg-zinc-950/80 border border-zinc-800 text-xs text-zinc-300 space-y-2 text-left">
-                      <p className="font-bold text-cyan-400 text-center uppercase tracking-wider">
-                        Pagamento desativado nesta prévia
-                      </p>
-                      <ul className="list-disc pl-5 space-y-1 text-zinc-400">
-                        <li>Nenhum endpoint ativado, nenhuma chamada à InfinitePay realizada e nenhuma URL fabricada.</li>
-                        <li>Nenhum pedido ou cliente real/fictício persistido, e nenhum e-mail enviado.</li>
-                        <li>O checkout básico futuro poderá usar apenas InfiniteTag no servidor sem API key (nenhuma chave configurada nesta etapa).</li>
-                        <li>A confirmação futura será exclusivamente por notificação da conta e baixa manual autorizada, nunca pelo retorno do navegador.</li>
-                        <li>Esta prévia é puramente demonstrativa e não altera registros.</li>
-                      </ul>
-                    </div>
+                    {isSiteEssencialSelected ? (
+                      <div className="p-4 rounded-xl bg-zinc-950/80 border border-zinc-800 text-xs text-zinc-300 space-y-3 text-left">
+                        <p className="font-bold text-cyan-400 text-center uppercase tracking-wider">
+                          {bridgeStatus?.ready
+                            ? 'Site Essencial (R$ 350,00) pronto no servidor'
+                            : 'Pagamento desativado até prontidão do servidor'}
+                        </p>
+                        <ul className="list-disc pl-5 space-y-1 text-zinc-400">
+                          <li>Escopo exclusivo para checkout online: Site Essencial (35000 centavos / BRL).</li>
+                          <li>E-mail automático: {bridgeStatus?.emailAutomatedActive ? 'Ativo' : 'Inativo (sem transporte real configurado)'}.</li>
+                          <li>Função de entrega automática: {bridgeStatus?.deliveryFunctionActive ? 'Ativa' : 'Inativa'}.</li>
+                          <li>Confirmação depende exclusivamente da consulta oficial payment_check ou notificação assinada, nunca apenas do navegador.</li>
+                          {bridgeStatus?.blockers?.map((blocker, idx) => (
+                            <li key={idx} className="text-amber-300">{blocker}</li>
+                          ))}
+                        </ul>
+                        {checkoutFeedback && (
+                          <p className="text-amber-300 text-center font-semibold">{checkoutFeedback}</p>
+                        )}
+                        <div className="pt-1 flex justify-center">
+                          <button
+                            type="button"
+                            disabled={!canStartSiteEssencialCheckout}
+                            onClick={handleStartSiteEssencialPurchase}
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-zinc-700 disabled:text-zinc-400 disabled:cursor-not-allowed text-zinc-950 font-black text-xs transition-colors cursor-pointer"
+                          >
+                            <Lock size={14} />
+                            <span>
+                              {isStartingCheckout
+                                ? 'Iniciando checkout...'
+                                : 'Comprar Site Essencial (R$ 350)'}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-4 rounded-xl bg-zinc-950/80 border border-zinc-800 text-xs text-zinc-300 space-y-2 text-left">
+                        <p className="font-bold text-cyan-400 text-center uppercase tracking-wider">
+                          Pagamento desativado para este plano
+                        </p>
+                        <p className="text-zinc-400 text-center">
+                          A ponte InfinitePay ativa processa exclusivamente o Site Essencial (R$ 350,00). Para este serviço, utilize o botão de orçamento.
+                        </p>
+                      </div>
+                    )}
                   </motion.div>
                 ) : (
                   <div className="p-4 rounded-xl bg-zinc-950/50 border border-zinc-800 text-center text-xs text-zinc-400">
-                    Marque a caixa de aceite acima para visualizar o status do pagamento nesta prévia.
+                    Marque a caixa de aceite acima para revisar a disponibilidade de compra.
                   </div>
                 )}
               </div>
